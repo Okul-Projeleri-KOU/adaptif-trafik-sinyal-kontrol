@@ -13,9 +13,23 @@ esik tabanli trafik sinyal kontrolu. (Yazilim Gelistirme I, 2. proje)
 ```
 cp .env.example .env
 docker compose up -d --build
+docker compose ps
 ```
 
-Kafka topic'leri `kafka-init` ile otomatik olusur. Grafana: http://localhost:3000
+Tum servisler `healthy` olunca hazir. Kafka topic'leri `kafka-init` ile otomatik olusur,
+kontrol icin:
+```
+docker compose logs kafka-init
+```
+
+Kapatmak icin: `docker compose down` (verileri de silmek icin `-v` ekle).
+
+## Erisim
+| Servis | Adres |
+|---|---|
+| Grafana | http://localhost:3000 (admin / admin) |
+| ClickHouse HTTP | http://localhost:8123 |
+| Kafka (disaridan) | localhost:9094 |
 
 ## Klasorler
 | Klasor | Icerik |
