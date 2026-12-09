@@ -106,6 +106,42 @@ services:
       timeout: 5s
       retries: 5
 
+  decision_sink:
+    build: ./clickhouse/decision_sink
+    container_name: decision_sink
+    mem_limit: 256m
+    networks: [traffic-net]
+    depends_on:
+      kafka-init:
+        condition: service_completed_successfully
+      clickhouse:
+        condition: service_healthy
+    environment:
+      KAFKA_BOOTSTRAP: ${KAFKA_BOOTSTRAP:-kafka:9092}
+      CLICKHOUSE_HOST: ${CLICKHOUSE_HOST:-clickhouse}
+      CLICKHOUSE_HTTP_PORT: ${CLICKHOUSE_HTTP_PORT:-8123}
+      CLICKHOUSE_DB: ${CLICKHOUSE_DB:-traffic}
+      CLICKHOUSE_USER: ${CLICKHOUSE_USER:-default}
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-}
+    volumes:
+      - ./configs:/opt/configs:ro
+    restart: unless-stopped
+
+  # Sadece test icin: docker compose --profile mock run --rm mock_producer --decisions
+  mock_producer:
+    build: ./infra/mock
+    container_name: mock_producer
+    profiles: ["mock"]
+    mem_limit: 128m
+    networks: [traffic-net]
+    depends_on:
+      kafka-init:
+        condition: service_completed_successfully
+    environment:
+      KAFKA_BOOTSTRAP: ${KAFKA_BOOTSTRAP:-kafka:9092}
+    volumes:
+      - ./configs:/opt/configs:ro
+
   grafana:
     image: grafana/grafana:11.2.0
     container_name: grafana
