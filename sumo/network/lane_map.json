@@ -1,0 +1,114 @@
+{
+  "network": "corridor.net.xml",
+  "corridor": "25 Metrelik Yol — Şevket Tokuş Caddesi (Alanya, Antalya)",
+  "junctions": {
+    "K1": {
+      "name": "Şevket Tokuş Caddesi / Yunus Emre Caddesi x Stad Caddesi",
+      "tls_id": "K1",
+      "coordinates": {
+        "lat": 36.547276,
+        "lon": 31.994866
+      },
+      "lanes": [
+        {
+          "lane_id": "187029079#16_0",
+          "edge_id": "187029079#16",
+          "approach": "main",
+          "street": "Şevket Tokuş Caddesi"
+        },
+        {
+          "lane_id": "187029079#16_1",
+          "edge_id": "187029079#16",
+          "approach": "main",
+          "street": "Şevket Tokuş Caddesi"
+        },
+        {
+          "lane_id": "73067810#7_0",
+          "edge_id": "73067810#7",
+          "approach": "main",
+          "street": "Yunus Emre Caddesi"
+        },
+        {
+          "lane_id": "73067810#7_1",
+          "edge_id": "73067810#7",
+          "approach": "main",
+          "street": "Yunus Emre Caddesi"
+        },
+        {
+          "lane_id": "1575184032#10_0",
+          "edge_id": "1575184032#10",
+          "approach": "side",
+          "street": "Stad Caddesi"
+        }
+      ]
+    },
+    "K2": {
+      "name": "Şevket Tokuş Caddesi x Yayla Yolu Caddesi",
+      "tls_id": "K2",
+      "coordinates": {
+        "lat": 36.547183,
+        "lon": 32.002927
+      },
+      "lanes": [
+        {
+          "lane_id": "187029079#4_0",
+          "edge_id": "187029079#4",
+          "approach": "main",
+          "street": "Şevket Tokuş Caddesi"
+        },
+        {
+          "lane_id": "187029079#4_1",
+          "edge_id": "187029079#4",
+          "approach": "main",
+          "street": "Şevket Tokuş Caddesi"
+        },
+        {
+          "lane_id": "72037277#7_0",
+          "edge_id": "72037277#7",
+          "approach": "main",
+          "street": "Şevket Tokuş Caddesi"
+        },
+        {
+          "lane_id": "71906036#9_0",
+          "edge_id": "71906036#9",
+          "approach": "side",
+          "street": "Yayla Yolu Caddesi"
+        },
+        {
+          "lane_id": "71906036#9_1",
+          "edge_id": "71906036#9",
+          "approach": "side",
+          "street": "Yayla Yolu Caddesi"
+        }
+      ]
+    },
+    "K3": {
+      "name": "Şevket Tokuş Caddesi / Hasan Akçalıoğlu Caddesi x Hacet Caddesi",
+      "tls_id": "K3",
+      "coordinates": {
+        "lat": 36.547361,
+        "lon": 32.005956
+      },
+      "lanes": [
+        {
+          "lane_id": "72037277#12_0",
+          "edge_id": "72037277#12",
+          "approach": "main",
+          "street": "Şevket Tokuş Caddesi"
+        },
+        {
+          "lane_id": "904454958#0_0",
+          "edge_id": "904454958#0",
+          "approach": "main",
+          "street": "Hasan Akçalıoğlu Caddesi"
+        },
+        {
+          "lane_id": "37136413#9_0",
+          "edge_id": "37136413#9",
+          "approach": "side",
+          "street": "Hacet Caddesi"
+        }
+      ]
+    }
+  }
+}
