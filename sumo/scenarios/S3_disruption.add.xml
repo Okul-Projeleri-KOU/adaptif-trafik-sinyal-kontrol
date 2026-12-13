@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- S3 bozulma senaryosu: 300-800 sn araliginda K2 dogu ana yaklasiminda (187029079#4) sag serit kapanmasi -->
+<additional>
+    <rerouter id="s3_k2_lane_closure" edges="187029079#2 187029079#3 187029079#4">
+        <interval begin="300" end="800">
+            <closingLaneReroute id="187029079#4_0" disallow="all"/>
+        </interval>
+    </rerouter>
+</additional>
