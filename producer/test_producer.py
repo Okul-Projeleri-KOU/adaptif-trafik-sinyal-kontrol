@@ -9,10 +9,12 @@ Calistirma:
 from __future__ import annotations
 
 import json
+import os
 import sys
 import unittest
 from pathlib import Path
 from typing import Any
+from unittest.mock import patch
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
@@ -25,8 +27,10 @@ from producer.traci_producer import (  # noqa: E402
     DEFAULT_TOPICS_FILE,
     DryRunMessageSink,
     TrafficProducer,
+    build_arg_parser,
     load_lane_map,
     load_raw_topic_name,
+    resolve_step_delay,
     resolve_sumo_binary,
 )
 
@@ -124,6 +128,74 @@ class TestProducerContracts(unittest.TestCase):
             self.assertEqual(sink.junctions_seen, {"K1", "K2", "K3"})
             self.assertEqual(len(sink.lanes_seen), 13)
             self.assertEqual(sink.approaches_seen, {"main", "side"})
+
+
+class TestEnvAndCliPrecedence(unittest.TestCase):
+    """CLI > ENV > varsayilan oncelik sirasini ve .env.example uyumunu dogrular."""
+
+    def test_sumo_binary_precedence(self) -> None:
+        # 1. CLI her seyi ezer
+        with patch.dict(os.environ, {"SUMO_BINARY": "sumo-gui"}, clear=False):
+            self.assertEqual(resolve_sumo_binary("/custom/sumo"), "/custom/sumo")
+
+        # 2. ENV (SUMO_BINARY=sumo-gui) .venv/bin/sumo tarafindan ezilmez
+        with patch.dict(os.environ, {"SUMO_BINARY": "sumo-gui"}, clear=False):
+            resolved = resolve_sumo_binary(None)
+            self.assertTrue(
+                resolved.endswith("sumo-gui"),
+                f"SUMO_BINARY=sumo-gui bekleniyordu, gelen: {resolved}",
+            )
+
+        # 3. ENV tam yol verilirse aynen kullanilir
+        with patch.dict(os.environ, {"SUMO_BINARY": "/opt/sumo/bin/sumo-gui"}, clear=False):
+            self.assertEqual(resolve_sumo_binary(None), "/opt/sumo/bin/sumo-gui")
+
+        # 4. ENV bos ise fallback .venv/bin/sumo veya sumo olur
+        with patch.dict(os.environ, {"SUMO_BINARY": ""}, clear=False):
+            resolved = resolve_sumo_binary(None)
+            self.assertTrue(resolved.endswith("sumo"))
+
+    def test_step_delay_ms_and_dry_run_precedence(self) -> None:
+        with patch.dict(os.environ, {"SIM_STEP_DELAY_MS": "250"}, clear=False):
+            # Normal modda ENV ms -> saniye
+            self.assertAlmostEqual(resolve_step_delay(None, dry_run=False), 0.25)
+            # CLI her zaman ENV'yi ezer
+            self.assertAlmostEqual(resolve_step_delay(0.05, dry_run=False), 0.05)
+            # Dry-run modunda CLI verilmezse 0.0 (testleri yavaslatmaz)
+            self.assertAlmostEqual(resolve_step_delay(None, dry_run=True), 0.0)
+            # Dry-run modunda CLI acikca verilirse CLI gecerli olur
+            self.assertAlmostEqual(resolve_step_delay(0.1, dry_run=True), 0.1)
+
+        with patch.dict(os.environ, {"SIM_STEP_DELAY_MS": ""}, clear=False):
+            self.assertAlmostEqual(resolve_step_delay(None, dry_run=False), 0.0)
+
+    def test_control_mode_and_run_id_env_and_cli(self) -> None:
+        env = {
+            "CONTROL_MODE": "adaptive",
+            "RUN_ID": "S3_adaptive_seed100_custom",
+            "SCENARIO": "S3",
+            "SEED": "100",
+            "SIM_DURATION_S": "600",
+            "KAFKA_BOOTSTRAP": "kafka:9092",
+        }
+        with patch.dict(os.environ, env, clear=False):
+            # ENV degerleri varsayilan olarak okunur
+            args_env = build_arg_parser().parse_args([])
+            self.assertEqual(args_env.mode, "adaptive")
+            self.assertEqual(args_env.run_id, "S3_adaptive_seed100_custom")
+            self.assertEqual(args_env.scenario, "S3")
+            self.assertEqual(args_env.seed, 100)
+            self.assertEqual(args_env.max_steps, 600)
+            self.assertEqual(args_env.kafka_bootstrap, "kafka:9092")
+
+            # CLI argumanlari ENV'yi ezer
+            args_cli = build_arg_parser().parse_args(
+                ["--mode", "fixed", "--run-id", "cli_run_1", "--scenario", "S1", "--seed", "42"]
+            )
+            self.assertEqual(args_cli.mode, "fixed")
+            self.assertEqual(args_cli.run_id, "cli_run_1")
+            self.assertEqual(args_cli.scenario, "S1")
+            self.assertEqual(args_cli.seed, 42)
 
 
 if __name__ == "__main__":

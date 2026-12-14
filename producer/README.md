@@ -33,19 +33,22 @@ Docker Compose yığını ayaktayken (`docker compose up -d`) Kafka dış bağla
 .venv/bin/python -m unittest producer/test_producer.py -v
 ```
 
-## Önemli Parametreler
+## Önemli Parametreler ve Ortam Değişkenleri
 
-| Parametre | Varsayılan | Açıklama |
-|---|---|---|
-| `--scenario` | `.env` `SCENARIO` / `S2` | Senaryo (`S1`, `S2`, `S3`) |
-| `--seed` | `.env` `SEED` / `42` | Rastgele tohum (`42`, `100`, `2026`) |
-| `--mode` | `fixed` | Kontrol modu (`fixed` veya `adaptive`) |
-| `--run-id` | Otomatik benzersiz | Koşum kimliği (`{scenario}_{mode}_seed{seed}_{ts}`) |
-| `--kafka-bootstrap` | `.env` `KAFKA_BOOTSTRAP` / `localhost:9094` | Kafka bootstrap adresi |
-| `--max-steps` | `1200` | Simülasyon adım sayısı (saniye) |
-| `--step-delay` | `0.0` | Adımlar arası bekleme süresi (saniye) |
-| `--dry-run` | Kapalı | Kafka'ya bağlanmadan şema doğrulaması yapar |
-| `--save-sumo-outputs` | Kapalı | XML çıktılarını `sumo/outputs/` altına kaydeder |
+Öncelik sırası tüm ayarlarda **`CLI argümanı > .env / ortam değişkeni > varsayılan`** şeklindedir.
+
+| Parametre | Ortam Değişkeni | Varsayılan | Açıklama |
+|---|---|---|---|
+| `--scenario` | `SCENARIO` | `S2` | Senaryo (`S1`, `S2`, `S3`) |
+| `--seed` | `SEED` | `42` | Rastgele tohum (`42`, `100`, `2026`) |
+| `--mode` | `CONTROL_MODE` | `fixed` | Kontrol modu (`fixed` veya `adaptive`) |
+| `--run-id` | `RUN_ID` | Otomatik benzersiz | Koşum kimliği (`{scenario}_{mode}_seed{seed}_{ts}`) |
+| `--kafka-bootstrap` | `KAFKA_BOOTSTRAP` | `localhost:9094` | Kafka bootstrap adresi (Docker ağı: `kafka:9092`) |
+| `--sumo-binary` | `SUMO_BINARY` | `.venv/bin/sumo` / `sumo` | SUMO ikili dosyası (ör. yerelde `sumo-gui`) |
+| `--max-steps` | `SIM_DURATION_S` | `1200` | Simülasyon adım sayısı (saniye) |
+| `--step-delay` | `SIM_STEP_DELAY_MS` | `0.0` (`ms / 1000`) | Adımlar arası bekleme (`--dry-run` modunda CLI verilmezse `0.0`) |
+| `--dry-run` | — | Kapalı | Kafka'ya bağlanmadan şema doğrulaması yapar |
+| `--save-sumo-outputs` | — | Kapalı | XML çıktılarını `sumo/outputs/` altına kaydeder |
 
 ## Örnek `traffic.raw.junction` Mesajı (Key: `junction_id`)
 

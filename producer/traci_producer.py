@@ -172,12 +172,38 @@ def load_raw_topic_name(path: Path = DEFAULT_TOPICS_FILE) -> str:
 
 
 def resolve_sumo_binary(cli_binary: str | None = None) -> str:
-    if cli_binary:
-        return cli_binary
+    """SUMO calistirilabilir yolunu CLI > ENV (SUMO_BINARY) > fallback sirasiyla cozer."""
+    if cli_binary and cli_binary.strip():
+        return cli_binary.strip()
+
+    env_binary = os.getenv("SUMO_BINARY", "").strip()
+    if env_binary:
+        if "/" in env_binary or "\\" in env_binary:
+            return env_binary
+        venv_candidate = PROJECT_ROOT / ".venv" / "bin" / env_binary
+        if venv_candidate.exists():
+            return str(venv_candidate)
+        return env_binary
+
     venv_sumo = PROJECT_ROOT / ".venv" / "bin" / "sumo"
     if venv_sumo.exists():
         return str(venv_sumo)
-    return os.getenv("SUMO_BINARY", "sumo")
+    return "sumo"
+
+
+def resolve_step_delay(cli_step_delay: float | None, dry_run: bool = False) -> float:
+    """Adim gecikmesini saniye cinsinden CLI > ENV (SIM_STEP_DELAY_MS) > 0 sirasiyla cozer.
+
+    dry_run modunda CLI --step-delay acikca verilmediyse testleri yavaslatmamak icin 0.0 doner.
+    """
+    if cli_step_delay is not None:
+        return max(0.0, float(cli_step_delay))
+    if dry_run:
+        return 0.0
+    raw_ms = os.getenv("SIM_STEP_DELAY_MS", "").strip()
+    if not raw_ms:
+        return 0.0
+    return max(0.0, float(raw_ms) / 1000.0)
 
 
 def normalize_plan_name(program_id: str, control_mode: str) -> str:
@@ -376,13 +402,13 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--mode",
         choices=["fixed", "adaptive"],
-        default="fixed",
-        help="Kontrol modu (varsayilan: fixed)",
+        default=os.getenv("CONTROL_MODE", "fixed"),
+        help="Kontrol modu (varsayilan: CONTROL_MODE veya fixed)",
     )
     parser.add_argument(
         "--run-id",
-        default="",
-        help="Kosum kimligi (bos birakilirsa otomatik benzersiz uretilir)",
+        default=os.getenv("RUN_ID", ""),
+        help="Kosum kimligi (varsayilan: RUN_ID veya otomatik benzersiz uretim)",
     )
     parser.add_argument(
         "--kafka-bootstrap",
@@ -392,19 +418,19 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--sumo-binary",
         default=None,
-        help="SUMO calistirilabilir yolu (varsayilan: .venv/bin/sumo veya SUMO_BINARY)",
+        help="SUMO calistirilabilir yolu (oncelik: CLI > SUMO_BINARY > .venv/bin/sumo > sumo)",
     )
     parser.add_argument(
         "--max-steps",
         type=int,
         default=int(os.getenv("SIM_DURATION_S", "1200")),
-        help="Simulasyon adim sayisi (varsayilan: 1200)",
+        help="Simulasyon adim sayisi (varsayilan: SIM_DURATION_S veya 1200)",
     )
     parser.add_argument(
         "--step-delay",
         type=float,
-        default=0.0,
-        help="Her simulasyon adimi arasi bekleme suresi (saniye, varsayilan: 0)",
+        default=None,
+        help="Adim arasi bekleme (sn; verilmezse SIM_STEP_DELAY_MS/1000, dry-run'da 0)",
     )
     parser.add_argument(
         "--dry-run",
@@ -437,6 +463,8 @@ def main(argv: list[str] | None = None) -> int:
     else:
         sink = KafkaMessageSink(args.kafka_bootstrap)
 
+    step_delay_s = resolve_step_delay(args.step_delay, dry_run=args.dry_run)
+
     producer = TrafficProducer(
         scenario=args.scenario,
         seed=args.seed,
@@ -447,7 +475,7 @@ def main(argv: list[str] | None = None) -> int:
         lanes=lanes,
         sumo_binary=resolve_sumo_binary(args.sumo_binary),
         max_steps=args.max_steps,
-        step_delay=args.step_delay,
+        step_delay=step_delay_s,
         save_sumo_outputs=args.save_sumo_outputs,
     )
 
