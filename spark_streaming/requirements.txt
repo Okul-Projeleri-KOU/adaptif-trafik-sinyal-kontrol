@@ -1,0 +1,5 @@
+pyspark==3.5.3
+clickhouse-connect==0.8.18
+confluent-kafka==2.5.3
+PyYAML==6.0.2
+python-dotenv==1.0.1
