@@ -32,6 +32,11 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
+from producer.command_applier import (  # noqa: E402
+    KafkaCommandConsumer,
+    TraciCommandApplier,
+    load_control_config,
+)
 from producer.schema_validator import load_schemas, validate_record  # noqa: E402
 
 LOGGER = logging.getLogger("traffic_producer")
@@ -231,6 +236,10 @@ class TrafficProducer:
         save_sumo_outputs: bool = False,
         scenarios_dir: Path = DEFAULT_SCENARIOS_DIR,
         outputs_dir: Path = DEFAULT_OUTPUTS_DIR,
+        command_applier: TraciCommandApplier | None = None,
+        sync_mode: bool = False,
+        command_wait_ms: int = 2000,
+        window_size_sim_s: int = 10,
     ) -> None:
         self.scenario = scenario
         self.seed = seed
@@ -245,6 +254,10 @@ class TrafficProducer:
         self.save_sumo_outputs = save_sumo_outputs
         self.scenarios_dir = scenarios_dir
         self.outputs_dir = outputs_dir
+        self.command_applier = command_applier if control_mode == "adaptive" else None
+        self.sync_mode = bool(sync_mode) and (control_mode == "adaptive")
+        self.command_wait_ms = max(0, int(command_wait_ms))
+        self.window_size_sim_s = max(1, int(window_size_sim_s))
         self._junction_tls: dict[str, str] = {l.junction_id: l.tls_id for l in lanes}
 
     def _build_sumo_cmd(self) -> list[str]:
@@ -319,12 +332,35 @@ class TrafficProducer:
         return records
 
     def apply_control_hook(self, sim_time: float) -> None:
-        """Faz 3 adaptif sinyal kontrolu icin genisletme kancasi.
+        """Adaptive modda traffic.control.commands yoklar, TraCI'ye uygular ve decisions yazar.
 
-        Faz 2.2'de (fixed mod) islem yapmaz; Faz 3'te adaptive modda
-        traffic.control.commands dinlenip setProgram uygulanacaktir.
+        SYNC_MODE=true iken her pencere sinirinda (orn. 10, 20, 30... sn) ham verileri
+        Kafka'ya flush edip command_wait_ms suresine kadar komut bekler.
+        fixed modda hicbir islem yapmaz.
         """
-        _ = sim_time
+        if self.control_mode != "adaptive" or self.command_applier is None:
+            return
+
+        is_window_boundary = (sim_time > 0.0) and (
+            int(round(sim_time)) % self.window_size_sim_s == 0
+        )
+
+        if self.sync_mode and is_window_boundary:
+            self.sink.flush()
+            timeout_s = self.command_wait_ms / 1000.0
+            applied, _ = self.command_applier.poll_and_apply(
+                applied_sim_time=sim_time,
+                timeout_s=timeout_s,
+                record_wait=True,
+            )
+            if applied:
+                self.sink.flush()
+        else:
+            self.command_applier.poll_and_apply(
+                applied_sim_time=sim_time,
+                timeout_s=0.0,
+                record_wait=False,
+            )
 
     def run(self) -> dict[str, Any]:
         sumo_cmd = self._build_sumo_cmd()
@@ -363,18 +399,23 @@ class TrafficProducer:
                 traci.close(False)
             except Exception as exc:  # pragma: no cover
                 LOGGER.warning("traci.close sirasinda uyari: %s", exc)
+            if self.command_applier is not None:
+                self.command_applier.close()
             self.sink.flush()
 
         elapsed_s = round(time.monotonic() - t0, 3)
-        summary = {
+        summary: dict[str, Any] = {
             "run_id": self.run_id,
             "scenario": self.scenario,
             "seed": self.seed,
             "control_mode": self.control_mode,
+            "sync_mode": self.sync_mode,
             "steps_executed": steps_executed,
             "messages_sent": messages_sent,
             "elapsed_s": elapsed_s,
         }
+        if self.command_applier is not None:
+            summary.update(self.command_applier.get_stats())
         LOGGER.info("Tamamlandi: %s", summary)
         return summary
 
@@ -433,6 +474,25 @@ def build_arg_parser() -> argparse.ArgumentParser:
         help="Adim arasi bekleme (sn; verilmezse SIM_STEP_DELAY_MS/1000, dry-run'da 0)",
     )
     parser.add_argument(
+        "--sync-mode",
+        dest="sync_mode",
+        action="store_true",
+        default=None,
+        help="Adaptive modda her pencere sinirinda komut bekle (oncelik: CLI > SYNC_MODE > thresholds.yaml)",
+    )
+    parser.add_argument(
+        "--no-sync-mode",
+        dest="sync_mode",
+        action="store_false",
+        help="SYNC_MODE kapat (canli demo / asenkron mod)",
+    )
+    parser.add_argument(
+        "--command-wait-ms",
+        type=int,
+        default=None,
+        help="SYNC_MODE pencere siniri komut bekleme ust siniri (ms; oncelik: CLI > COMMAND_WAIT_MS > thresholds.yaml)",
+    )
+    parser.add_argument(
         "--dry-run",
         action="store_true",
         help="Kafka'ya baglanmadan JSON mesajlarini uret ve sema dogrulamasi yap",
@@ -457,11 +517,36 @@ def main(argv: list[str] | None = None) -> int:
     topic = load_raw_topic_name(DEFAULT_TOPICS_FILE)
     schemas = load_schemas(DEFAULT_SCHEMAS_FILE)
     raw_schema = schemas[topic]
+    control_cfg = load_control_config(
+        cli_sync_mode=args.sync_mode,
+        cli_command_wait_ms=args.command_wait_ms,
+    )
 
+    command_applier: TraciCommandApplier | None = None
     if args.dry_run:
         sink: MessageSink = DryRunMessageSink(raw_schema, sample_limit=2)
+        effective_sync_mode = False
     else:
         sink = KafkaMessageSink(args.kafka_bootstrap)
+        effective_sync_mode = control_cfg.sync_mode and (args.mode == "adaptive")
+        if args.mode == "adaptive":
+            cmd_consumer = KafkaCommandConsumer(
+                bootstrap_servers=args.kafka_bootstrap,
+                topic=control_cfg.commands_topic,
+                group_id=f"producer-applier-{run_id}",
+            )
+            command_applier = TraciCommandApplier(
+                run_id=run_id,
+                scenario=args.scenario,
+                control_mode=args.mode,
+                seed=args.seed,
+                control_cfg=control_cfg,
+                command_source=cmd_consumer,
+                decision_sink=sink,
+                command_schema=schemas[control_cfg.commands_topic],
+                decision_schema=schemas[control_cfg.decisions_topic],
+                junction_tls_map={l.junction_id: l.tls_id for l in lanes},
+            )
 
     step_delay_s = resolve_step_delay(args.step_delay, dry_run=args.dry_run)
 
@@ -477,6 +562,10 @@ def main(argv: list[str] | None = None) -> int:
         max_steps=args.max_steps,
         step_delay=step_delay_s,
         save_sumo_outputs=args.save_sumo_outputs,
+        command_applier=command_applier,
+        sync_mode=effective_sync_mode,
+        command_wait_ms=control_cfg.command_wait_ms,
+        window_size_sim_s=control_cfg.window_size_sim_s,
     )
 
     summary = producer.run()
