@@ -8,6 +8,7 @@ volumes:
   kafka-data:
   clickhouse-data:
   grafana-data:
+  spark-ivy:
 
 services:
   kafka:
@@ -83,7 +84,9 @@ services:
 
   # Spark isi Faz 2'de eklenecek (spark_streaming/). Simdilik konteyner ayakta.
   spark:
-    image: apache/spark:3.5.3
+    build:
+      context: .
+      dockerfile: spark_streaming/Dockerfile
     container_name: spark
     mem_limit: 1536m
     networks: [traffic-net]
@@ -97,14 +100,15 @@ services:
       CLICKHOUSE_HOST: ${CLICKHOUSE_HOST:-clickhouse}
       CLICKHOUSE_HTTP_PORT: ${CLICKHOUSE_HTTP_PORT:-8123}
     volumes:
-      - ./spark_streaming:/opt/app:ro
-      - ./configs:/opt/configs:ro
-    command: ["tail", "-f", "/dev/null"]
+      - spark-ivy:/tmp/ivy
+    # startingOffsets=latest oldugu icin producer Spark hazir olmadan baslamamali.
+    # Sorgu baslayinca checkpoint altinda "metadata" dosyasi olusur: hazirlik isareti.
     healthcheck:
-      test: ["CMD-SHELL", "test -x /opt/spark/bin/spark-submit"]
-      interval: 15s
+      test: ["CMD-SHELL", "pgrep -f streaming_job.py >/dev/null && find /tmp/spark-checkpoints -name metadata | grep -q ."]
+      interval: 10s
       timeout: 5s
-      retries: 5
+      retries: 30
+      start_period: 60s
 
   decision_sink:
     build: ./clickhouse/decision_sink
@@ -126,6 +130,48 @@ services:
     volumes:
       - ./configs:/opt/configs:ro
     restart: unless-stopped
+
+  decision_service:
+    build:
+      context: .
+      dockerfile: decision_service/Dockerfile
+    container_name: decision_service
+    mem_limit: 256m
+    networks: [traffic-net]
+    depends_on:
+      kafka-init:
+        condition: service_completed_successfully
+    environment:
+      KAFKA_BOOTSTRAP: ${KAFKA_BOOTSTRAP:-kafka:9092}
+    restart: unless-stopped
+
+  producer:
+    build:
+      context: .
+      dockerfile: producer/Dockerfile
+    container_name: producer
+    mem_limit: 512m
+    networks: [traffic-net]
+    depends_on:
+      kafka-init:
+        condition: service_completed_successfully
+      spark:
+        condition: service_healthy
+      decision_service:
+        condition: service_started
+      decision_sink:
+        condition: service_started
+    environment:
+      KAFKA_BOOTSTRAP: ${KAFKA_BOOTSTRAP:-kafka:9092}
+      SCENARIO: ${SCENARIO:-S2}
+      CONTROL_MODE: ${CONTROL_MODE:-adaptive}
+      SEED: ${SEED:-42}
+      SIM_DURATION_S: ${SIM_DURATION_S:-1200}
+      SIM_STEP_DELAY_MS: ${SIM_STEP_DELAY_MS:-100}
+      SYNC_MODE: ${SYNC_MODE:-true}
+      RUN_ID: ${RUN_ID:-}
+    # Simulasyon bitince konteyner kapanir; yeni kosum icin: docker compose up producer
+    restart: "no"
 
   # Sadece test icin: docker compose --profile mock run --rm mock_producer --decisions
   mock_producer:
