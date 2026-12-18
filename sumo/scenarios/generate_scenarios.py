@@ -232,9 +232,11 @@ def write_rou_file(path: Path, routes: dict[str, list[str]], vehicles: list[tupl
 
 
 def write_sumocfg(path: Path, scenario: str, seed: int) -> None:
-    add_line = ""
     if scenario == "S3":
-        add_line = '        <additional-files value="S3_disruption.add.xml"/>\n'
+        add_files = "../network/tls_plans.add.xml,S3_disruption.add.xml"
+    else:
+        add_files = "../network/tls_plans.add.xml"
+    add_line = f'        <additional-files value="{add_files}"/>\n'
 
     content = (
         '<?xml version="1.0" encoding="UTF-8"?>\n'

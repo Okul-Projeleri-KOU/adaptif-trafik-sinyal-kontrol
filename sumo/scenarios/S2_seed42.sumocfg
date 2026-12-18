@@ -4,6 +4,7 @@
     <input>
         <net-file value="../network/corridor.net.xml"/>
         <route-files value="S2_seed42.rou.xml"/>
+        <additional-files value="../network/tls_plans.add.xml"/>
     </input>
     <time>
         <begin value="0"/>
