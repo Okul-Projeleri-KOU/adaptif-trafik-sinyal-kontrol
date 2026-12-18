@@ -4,7 +4,7 @@
     <input>
         <net-file value="../network/corridor.net.xml"/>
         <route-files value="S3_seed100.rou.xml"/>
-        <additional-files value="S3_disruption.add.xml"/>
+        <additional-files value="../network/tls_plans.add.xml,S3_disruption.add.xml"/>
     </input>
     <time>
         <begin value="0"/>
