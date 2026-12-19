@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 import os
 import sys
+import tempfile
 import time
 import unittest
 from collections import defaultdict
@@ -29,6 +30,7 @@ from decision_service.decision_engine import ThresholdDecisionEngine  # noqa: E4
 from producer.command_applier import (  # noqa: E402
     TraciCommandApplier,
     load_control_config,
+    resolve_config_dir,
 )
 from producer.schema_validator import (  # noqa: E402
     load_schemas,
@@ -45,6 +47,8 @@ from producer.traci_producer import (  # noqa: E402
     build_arg_parser,
     load_lane_map,
     load_raw_topic_name,
+    resolve_outputs_dir,
+    resolve_save_sumo_outputs,
     resolve_step_delay,
     resolve_sumo_binary,
 )
@@ -211,6 +215,67 @@ class TestEnvAndCliPrecedence(unittest.TestCase):
             self.assertEqual(args_cli.run_id, "cli_run_1")
             self.assertEqual(args_cli.scenario, "S1")
             self.assertEqual(args_cli.seed, 42)
+
+    def test_config_dir_and_sumo_outputs_env_precedence(self) -> None:
+        # 1. CONFIG_DIR: CLI > ENV > /opt/configs > ./configs
+        with patch.dict(os.environ, {"CONFIG_DIR": "/custom/env/configs"}, clear=False):
+            self.assertEqual(resolve_config_dir("/cli/configs"), Path("/cli/configs"))
+            self.assertEqual(resolve_config_dir(None), Path("/custom/env/configs"))
+
+        with patch.dict(os.environ, {"CONFIG_DIR": ""}, clear=False):
+            self.assertEqual(resolve_config_dir(None), PROJECT_ROOT / "configs")
+
+        # 2. SAVE_SUMO_OUTPUTS: CLI > ENV > False
+        with patch.dict(os.environ, {"SAVE_SUMO_OUTPUTS": "true"}, clear=False):
+            self.assertTrue(resolve_save_sumo_outputs(None))
+            self.assertFalse(resolve_save_sumo_outputs(False))
+            self.assertTrue(resolve_save_sumo_outputs(True))
+
+        with patch.dict(os.environ, {"SAVE_SUMO_OUTPUTS": ""}, clear=False):
+            self.assertFalse(resolve_save_sumo_outputs(None))
+
+        # 3. SUMO_OUTPUTS_DIR: CLI > ENV > sumo/outputs
+        with patch.dict(os.environ, {"SUMO_OUTPUTS_DIR": "/tmp/custom_out"}, clear=False):
+            self.assertEqual(resolve_outputs_dir("/tmp/cli_out"), Path("/tmp/cli_out"))
+            self.assertEqual(resolve_outputs_dir(None), Path("/tmp/custom_out"))
+
+        with patch.dict(os.environ, {"SUMO_OUTPUTS_DIR": "sumo/outputs/run_x"}, clear=False):
+            self.assertEqual(resolve_outputs_dir(None), PROJECT_ROOT / "sumo/outputs/run_x")
+
+        with patch.dict(os.environ, {"SUMO_OUTPUTS_DIR": ""}, clear=False):
+            self.assertEqual(resolve_outputs_dir(None), PROJECT_ROOT / "sumo" / "outputs")
+
+    def test_sumo_xml_outputs_created_via_env_dir(self) -> None:
+        lanes = load_lane_map(DEFAULT_LANE_MAP)
+        topic = load_raw_topic_name(DEFAULT_TOPICS_FILE)
+        schemas = load_schemas(DEFAULT_SCHEMAS_FILE)
+        sink = DryRunMessageSink(schemas[topic], sample_limit=1)
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            out_dir = Path(tmpdir) / "nested_outputs"
+            with patch.dict(
+                os.environ,
+                {"SAVE_SUMO_OUTPUTS": "1", "SUMO_OUTPUTS_DIR": str(out_dir)},
+                clear=False,
+            ):
+                prod = TrafficProducer(
+                    scenario="S1",
+                    seed=42,
+                    control_mode="fixed",
+                    run_id="S1_xml_env_test",
+                    sink=sink,
+                    topic=topic,
+                    lanes=lanes,
+                    sumo_binary=resolve_sumo_binary(),
+                    max_steps=15,
+                    save_sumo_outputs=resolve_save_sumo_outputs(None),
+                    outputs_dir=resolve_outputs_dir(None),
+                )
+                prod.run()
+
+            self.assertTrue((out_dir / "S1_xml_env_test.tripinfo.xml").exists())
+            self.assertTrue((out_dir / "S1_xml_env_test.summary.xml").exists())
+            self.assertTrue((out_dir / "S1_xml_env_test.queue.xml").exists())
 
 
 class ScriptedCommandSource:
