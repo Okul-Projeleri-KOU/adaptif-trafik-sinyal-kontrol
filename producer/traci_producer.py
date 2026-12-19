@@ -36,6 +36,7 @@ from producer.command_applier import (  # noqa: E402
     KafkaCommandConsumer,
     TraciCommandApplier,
     load_control_config,
+    resolve_config_dir,
 )
 from producer.schema_validator import load_schemas, validate_record  # noqa: E402
 
@@ -209,6 +210,27 @@ def resolve_step_delay(cli_step_delay: float | None, dry_run: bool = False) -> f
     if not raw_ms:
         return 0.0
     return max(0.0, float(raw_ms) / 1000.0)
+
+
+def resolve_save_sumo_outputs(cli_save: bool | None = None) -> bool:
+    """SUMO XML cikti kaydini CLI > ENV (SAVE_SUMO_OUTPUTS) > False sirasiyla cozer."""
+    if cli_save is not None:
+        return bool(cli_save)
+    raw = os.getenv("SAVE_SUMO_OUTPUTS", "").strip().lower()
+    if not raw:
+        return False
+    return raw in ("1", "true", "yes", "on")
+
+
+def resolve_outputs_dir(cli_outputs_dir: str | None = None) -> Path:
+    """SUMO XML cikti dizinini CLI > ENV (SUMO_OUTPUTS_DIR) > sumo/outputs sirasiyla cozer."""
+    raw = (cli_outputs_dir or "").strip() or os.getenv("SUMO_OUTPUTS_DIR", "").strip()
+    if not raw:
+        return DEFAULT_OUTPUTS_DIR
+    candidate = Path(raw)
+    if candidate.is_absolute():
+        return candidate
+    return PROJECT_ROOT / candidate
 
 
 def normalize_plan_name(program_id: str, control_mode: str) -> str:
@@ -493,14 +515,32 @@ def build_arg_parser() -> argparse.ArgumentParser:
         help="SYNC_MODE pencere siniri komut bekleme ust siniri (ms; oncelik: CLI > COMMAND_WAIT_MS > thresholds.yaml)",
     )
     parser.add_argument(
+        "--config-dir",
+        default=None,
+        help="Sozlesme ve esik dizini (oncelik: CLI > CONFIG_DIR > /opt/configs > ./configs)",
+    )
+    parser.add_argument(
         "--dry-run",
         action="store_true",
         help="Kafka'ya baglanmadan JSON mesajlarini uret ve sema dogrulamasi yap",
     )
     parser.add_argument(
         "--save-sumo-outputs",
+        dest="save_sumo_outputs",
         action="store_true",
-        help="SUMO tripinfo/summary/queue XML ciktilarini sumo/outputs/ altina kaydet",
+        default=None,
+        help="SUMO tripinfo/summary/queue XML ciktilarini kaydet (oncelik: CLI > SAVE_SUMO_OUTPUTS > false)",
+    )
+    parser.add_argument(
+        "--no-save-sumo-outputs",
+        dest="save_sumo_outputs",
+        action="store_false",
+        help="SUMO XML cikti kaydini devre disi birak",
+    )
+    parser.add_argument(
+        "--outputs-dir",
+        default=None,
+        help="SUMO XML cikti klasoru (oncelik: CLI > SUMO_OUTPUTS_DIR > sumo/outputs)",
     )
     return parser
 
@@ -513,14 +553,18 @@ def main(argv: list[str] | None = None) -> int:
     args = build_arg_parser().parse_args(argv)
 
     run_id = args.run_id.strip() or f"{args.scenario}_{args.mode}_seed{args.seed}_{int(time.time())}"
+    cfg_dir = resolve_config_dir(args.config_dir)
     lanes = load_lane_map(DEFAULT_LANE_MAP)
-    topic = load_raw_topic_name(DEFAULT_TOPICS_FILE)
-    schemas = load_schemas(DEFAULT_SCHEMAS_FILE)
+    topic = load_raw_topic_name(cfg_dir / "topics.yaml")
+    schemas = load_schemas(cfg_dir / "schemas.json")
     raw_schema = schemas[topic]
     control_cfg = load_control_config(
+        config_dir=str(cfg_dir),
         cli_sync_mode=args.sync_mode,
         cli_command_wait_ms=args.command_wait_ms,
     )
+    save_outputs = resolve_save_sumo_outputs(args.save_sumo_outputs)
+    outputs_dir = resolve_outputs_dir(args.outputs_dir)
 
     command_applier: TraciCommandApplier | None = None
     if args.dry_run:
@@ -561,7 +605,8 @@ def main(argv: list[str] | None = None) -> int:
         sumo_binary=resolve_sumo_binary(args.sumo_binary),
         max_steps=args.max_steps,
         step_delay=step_delay_s,
-        save_sumo_outputs=args.save_sumo_outputs,
+        save_sumo_outputs=save_outputs,
+        outputs_dir=outputs_dir,
         command_applier=command_applier,
         sync_mode=effective_sync_mode,
         command_wait_ms=control_cfg.command_wait_ms,
