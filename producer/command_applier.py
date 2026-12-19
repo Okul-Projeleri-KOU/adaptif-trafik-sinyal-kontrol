@@ -31,6 +31,19 @@ DEFAULT_TOPICS_FILE = PROJECT_ROOT / "configs" / "topics.yaml"
 DEFAULT_THRESHOLDS_FILE = PROJECT_ROOT / "configs" / "thresholds.yaml"
 
 
+def resolve_config_dir(cli_config_dir: str | None = None) -> Path:
+    """Yapilandirma dizinini CLI > CONFIG_DIR > /opt/configs (varsa) > ./configs sirasiyla cozer."""
+    if cli_config_dir and cli_config_dir.strip():
+        return Path(cli_config_dir.strip())
+    env_dir = os.getenv("CONFIG_DIR", "").strip()
+    if env_dir:
+        return Path(env_dir)
+    docker_cfg = Path("/opt/configs")
+    if docker_cfg.exists():
+        return docker_cfg
+    return PROJECT_ROOT / "configs"
+
+
 @dataclass(frozen=True)
 class ControlConfig:
     commands_topic: str
@@ -48,8 +61,9 @@ def _parse_bool(raw: str | None, default: bool) -> bool:
 
 
 def load_control_config(
-    topics_path: Path = DEFAULT_TOPICS_FILE,
-    thresholds_path: Path = DEFAULT_THRESHOLDS_FILE,
+    topics_path: Path | None = None,
+    thresholds_path: Path | None = None,
+    config_dir: str | None = None,
     cli_sync_mode: bool | None = None,
     cli_command_wait_ms: int | None = None,
 ) -> ControlConfig:
@@ -57,9 +71,13 @@ def load_control_config(
 
     Oncelik: CLI > ENV (SYNC_MODE, COMMAND_WAIT_MS) > thresholds.yaml.
     """
-    with topics_path.open("r", encoding="utf-8") as fh:
+    cfg_dir = resolve_config_dir(config_dir)
+    t_path = topics_path if topics_path is not None else (cfg_dir / "topics.yaml")
+    th_path = thresholds_path if thresholds_path is not None else (cfg_dir / "thresholds.yaml")
+
+    with t_path.open("r", encoding="utf-8") as fh:
         topics_cfg = yaml.safe_load(fh)
-    with thresholds_path.open("r", encoding="utf-8") as fh:
+    with th_path.open("r", encoding="utf-8") as fh:
         th_cfg = yaml.safe_load(fh)
 
     ctrl = th_cfg["control"]

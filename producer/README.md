@@ -71,8 +71,10 @@ Bu modül, seçilen SUMO trafik senaryosunu (`S1`, `S2`, `S3`) ve tohumu (`42`, 
 | `--step-delay` | `SIM_STEP_DELAY_MS` | `0.0` (`ms / 1000`) | Adımlar arası bekleme (`--dry-run` modunda CLI verilmezse `0.0`) |
 | `--sync-mode` / `--no-sync-mode` | `SYNC_MODE` | `thresholds.yaml` (`true`) | Adaptive modda 10 sn pencere sınırı komut bekleme modu |
 | `--command-wait-ms` | `COMMAND_WAIT_MS` | `thresholds.yaml` (`2000`) | `SYNC_MODE` pencere sınırı bekleme üst sınırı (ms) |
+| `--config-dir` | `CONFIG_DIR` | `/opt/configs` veya `./configs` | `topics.yaml`, `schemas.json`, `thresholds.yaml` dizini |
 | `--dry-run` | — | Kapalı | Kafka'ya bağlanmadan şema doğrulaması yapar (bekleme bloklamaz) |
-| `--save-sumo-outputs` | — | Kapalı | XML çıktılarını `sumo/outputs/` altına kaydeder |
+| `--save-sumo-outputs` / `--no-save-sumo-outputs` | `SAVE_SUMO_OUTPUTS` | `false` | `tripinfo`, `summary` ve `queue` XML çıktılarını kaydeder |
+| `--outputs-dir` | `SUMO_OUTPUTS_DIR` | `sumo/outputs` | SUMO XML çıktılarının yazılacağı klasör (yoksa oluşturulur) |
 
 ## Örnek `traffic.control.decisions` Mesajı (Key: `junction_id`)
 
