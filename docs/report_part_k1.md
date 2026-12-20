@@ -215,42 +215,42 @@ Yön-duyarlı yüzde iyileşme formülleri (pozitif değer = adaptif kontrol leh
 
 ### 7.2. Senaryo Bazlı Karşılaştırma Tabloları (3 Seed: 42, 100, 2026)
 
-> **Not:** Bu tablo şablonu, 18 deneyin kesin çıktıları (`experiments/results/summary.csv` ve `analysis/` özet tabloları) `dev` dalına birleştirildiğinde gerçek değerlerle doldurulacaktır.
+Aşağıdaki tablolar, `experiments/results/summary.csv` dosyasındaki 18 deney koşumunun (`3 senaryo × 2 kontrol modu × 3 tohum`, `SYNC_MODE=true`, her koşum öncesi Spark/checkpoint sıfırlamalı) kesin sonuçlarından örneklem standart sapması ($n=3$) ile hesaplanmıştır. 18 koşumun tamamında **`0` teleport, `0` çarpışma** ve **`%99.17`** (`357 / 360` pencere) akış sürekliliği elde edilmiştir.
 
-#### S1 — Normal Trafik (Baz Senaryo)
+#### S1 — Normal Trafik (Baz Senaryo, Adaptif Karar Sayısı: `2, 0, 2`)
 | Metrik | Sabit Zamanlı (Ort. ± Std) | Adaptif Kontrol (Ort. ± Std) | İyileşme (%) |
 |---|---:|---:|---:|
-| Ortalama bekleme süresi (sn) | `[TBD: experiments/results/summary.csv]` | `[TBD: experiments/results/summary.csv]` | `[TBD: experiments/results/summary.csv]` |
-| Ortalama kuyruk | `[TBD: experiments/results/summary.csv]` | `[TBD: experiments/results/summary.csv]` | `[TBD: experiments/results/summary.csv]` |
-| Maksimum kuyruk | `[TBD: experiments/results/summary.csv]` | `[TBD: experiments/results/summary.csv]` | `[TBD: experiments/results/summary.csv]` |
-| Ortalama seyahat süresi (sn) | `[TBD: experiments/results/summary.csv]` | `[TBD: experiments/results/summary.csv]` | `[TBD: experiments/results/summary.csv]` |
-| Throughput (araç/saat) | `[TBD: experiments/results/summary.csv]` | `[TBD: experiments/results/summary.csv]` | `[TBD: experiments/results/summary.csv]` |
-| Ortalama hız (m/s) | `[TBD: experiments/results/summary.csv]` | `[TBD: experiments/results/summary.csv]` | `[TBD: experiments/results/summary.csv]` |
-| Ortalama duruş sayısı | `[TBD: experiments/results/summary.csv]` | `[TBD: experiments/results/summary.csv]` | `[TBD: experiments/results/summary.csv]` |
+| Ortalama bekleme süresi (sn) | `29.70 ± 0.99` | `29.72 ± 0.96` | `-0.07%` |
+| Ortalama kuyruk (araç) | `1.63 ± 0.08` | `1.62 ± 0.07` | `+0.39%` |
+| Maksimum kuyruk (araç) | `10.19 ± 1.25` | `11.76 ± 3.98` | `-15.46%` |
+| Ortalama seyahat süresi (sn) | `128.68 ± 2.16` | `128.84 ± 2.17` | `-0.12%` |
+| Throughput (araç/saat) | `577.0 ± 45.5` | `578.0 ± 45.8` | `+0.17%` |
+| Ortalama hız (m/s) | `10.67 ± 0.16` | `10.67 ± 0.16` | `+0.01%` |
+| Ortalama duruş sayısı | `1.22 ± 0.04` | `1.25 ± 0.08` | `-1.91%` |
 
-#### S2 — Yüksek Yoğunluk (250–850 sn Ana Yön Talep Artışı)
+#### S2 — Yüksek Yoğunluk (250–850 sn Ana Yön Talep Artışı, Adaptif Karar Sayısı: `9, 8, 11`)
 | Metrik | Sabit Zamanlı (Ort. ± Std) | Adaptif Kontrol (Ort. ± Std) | İyileşme (%) |
 |---|---:|---:|---:|
-| Ortalama bekleme süresi (sn) | `[TBD: experiments/results/summary.csv]` | `[TBD: experiments/results/summary.csv]` | `[TBD: experiments/results/summary.csv]` |
-| Ortalama kuyruk | `[TBD: experiments/results/summary.csv]` | `[TBD: experiments/results/summary.csv]` | `[TBD: experiments/results/summary.csv]` |
-| Maksimum kuyruk | `[TBD: experiments/results/summary.csv]` | `[TBD: experiments/results/summary.csv]` | `[TBD: experiments/results/summary.csv]` |
-| Ortalama seyahat süresi (sn) | `[TBD: experiments/results/summary.csv]` | `[TBD: experiments/results/summary.csv]` | `[TBD: experiments/results/summary.csv]` |
-| Throughput (araç/saat) | `[TBD: experiments/results/summary.csv]` | `[TBD: experiments/results/summary.csv]` | `[TBD: experiments/results/summary.csv]` |
-| Ortalama hız (m/s) | `[TBD: experiments/results/summary.csv]` | `[TBD: experiments/results/summary.csv]` | `[TBD: experiments/results/summary.csv]` |
-| Ortalama duruş sayısı | `[TBD: experiments/results/summary.csv]` | `[TBD: experiments/results/summary.csv]` | `[TBD: experiments/results/summary.csv]` |
+| Ortalama bekleme süresi (sn) | `56.17 ± 5.20` | **`34.64 ± 2.09`** | **`+38.33%`** |
+| Ortalama kuyruk (araç) | `5.43 ± 0.33` | **`3.70 ± 0.28`** | **`+31.94%`** |
+| Maksimum kuyruk (araç) | `29.35 ± 0.30` | **`27.50 ± 2.74`** | **`+6.31%`** |
+| Ortalama seyahat süresi (sn) | `183.71 ± 9.76` | **`160.08 ± 6.79`** | **`+12.86%`** |
+| Throughput (araç/saat) | `1144.0 ± 44.9` | **`1153.0 ± 51.7`** | **`+0.79%`** |
+| Ortalama hız (m/s) | `8.77 ± 0.30` | **`9.75 ± 0.27`** | **`+11.16%`** |
+| Ortalama duruş sayısı | `1.99 ± 0.17` | **`1.70 ± 0.15`** | **`+14.80%`** |
 
-#### S3 — Bozulma Senaryosu (250–850 sn Yan Yol Yoğunluğu + 300–800 sn K2 Şerit Kapanması)
+#### S3 — Bozulma Senaryosu (250–850 sn Yan Yol Yoğunluğu + 300–800 sn K2 Şerit Kapanması, Adaptif Karar Sayısı: `11, 16, 10`)
 | Metrik | Sabit Zamanlı (Ort. ± Std) | Adaptif Kontrol (Ort. ± Std) | İyileşme (%) |
 |---|---:|---:|---:|
-| Ortalama bekleme süresi (sn) | `[TBD: experiments/results/summary.csv]` | `[TBD: experiments/results/summary.csv]` | `[TBD: experiments/results/summary.csv]` |
-| Ortalama kuyruk | `[TBD: experiments/results/summary.csv]` | `[TBD: experiments/results/summary.csv]` | `[TBD: experiments/results/summary.csv]` |
-| Maksimum kuyruk | `[TBD: experiments/results/summary.csv]` | `[TBD: experiments/results/summary.csv]` | `[TBD: experiments/results/summary.csv]` |
-| Ortalama seyahat süresi (sn) | `[TBD: experiments/results/summary.csv]` | `[TBD: experiments/results/summary.csv]` | `[TBD: experiments/results/summary.csv]` |
-| Throughput (araç/saat) | `[TBD: experiments/results/summary.csv]` | `[TBD: experiments/results/summary.csv]` | `[TBD: experiments/results/summary.csv]` |
-| Ortalama hız (m/s) | `[TBD: experiments/results/summary.csv]` | `[TBD: experiments/results/summary.csv]` | `[TBD: experiments/results/summary.csv]` |
-| Ortalama duruş sayısı | `[TBD: experiments/results/summary.csv]` | `[TBD: experiments/results/summary.csv]` | `[TBD: experiments/results/summary.csv]` |
+| Ortalama bekleme süresi (sn) | `31.19 ± 2.35` | `31.93 ± 3.20` | `-2.36%` |
+| Ortalama kuyruk (araç) | `4.35 ± 0.50` | **`4.15 ± 0.44`** | **`+4.59%`** |
+| Maksimum kuyruk (araç) | `21.72 ± 1.14` | `23.53 ± 1.21` | `-8.35%` |
+| Ortalama seyahat süresi (sn) | `124.96 ± 3.34` | `127.81 ± 5.38` | `-2.28%` |
+| Throughput (araç/saat) | `1433.0 ± 57.7` | **`1448.0 ± 66.1`** | **`+1.05%`** |
+| Ortalama hız (m/s) | `9.49 ± 0.32` | `9.29 ± 0.37` | `-2.10%` |
+| Ortalama duruş sayısı | `1.25 ± 0.09` | `1.47 ± 0.10` | `-17.39%` |
 
-### 7.3. Trafik Bulguları Analiz Taslağı (Deney Verileri Geldiğinde Doldurulacak)
-- **S1 — Baz Koruma:** Normal talep altında adaptif kontrolün gereksiz plan salınımı yapmadan (`PLAN_LOW` / `PLAN_MEDIUM` bandında kalarak) sabit zamanlı performansı koruyup bekleme sürelerini iyileştirip iyileştirmediği değerlendirilecektir.
-- **S2 — Ana Koridor Baskılama:** 250–850 sn ana arter zirvesinde `PLAN_HIGH_MAIN` geçişlerinin ortalama bekleme süresi, kuyruk uzunluğu ve seyahat süresinde sağladığı yüzde iyileşme ve 3 tohum arası tutarlılık (düşük standart sapma) yorumlanacaktır.
-- **S3 — Yan Yol ve Bozulma Tepkisi:** 250–850 sn yan yol yoğunluğu ile 300–800 sn K2 şerit kapanmasının birleşik etkisinde adaptif kontrolün ana ve yan yön kuyruklarını nasıl dengelediği ve sabit zamanlıya kıyasla toplam gecikmeye etkisi incelenecektir.
+### 7.3. Trafik Bulgularının Değerlendirilmesi
+- **S1 — Baz Performansın Korunması:** Dengeli ve düşük trafik talebi altında ardışık 3 pencere ve hysteresis kuralları sayesinde sistem gereksiz plan değişiminden kaçınmış, 1200 sn boyunca tohum başına yalnızca `2, 0, 2` karar üretmiştir. Ortalama bekleme süresi (`-0.07%`), ortalama seyahat süresi (`-0.12%`), ortalama hız (`+0.01%`) ve ortalama kuyruk (`+0.39%`) neredeyse sabit zamanlı baz hat ile özdeş kalmıştır. `seed=2026` koşumundaki kısa süreli anlık bir yoğunluk pikinde plan geçişinin gecikmesi nedeniyle maksimum kuyruk `10.19 → 11.76` araç (`-15.46%`) olarak kaydedilmiş, ancak genel akış ve ortalama bekleme etkilenmemiştir.
+- **S2 — Ana Koridor Zirvesinde Belirgin İyileşme:** 250–850 sn aralığındaki yoğun ana arter talebinde adaptif kontrol her üç tohumda (`9, 8, 11` karar) `PLAN_HIGH_MAIN` planını zamanında devreye alarak **7 trafik metriğinin tamamında** iyileşme sağlamıştır. Ortalama bekleme süresi **`%38.33`** (`56.17 → 34.64 sn`), ortalama kuyruk **`%31.94`** (`5.43 → 3.70 araç`, ana yön ortalaması `5.12 → 3.33 araç`), ortalama duruş sayısı **`%14.80`**, ortalama seyahat süresi **`%12.86`** azalmış; ortalama hız **`%11.16`** artmıştır. Ayrıca bekleme süresindeki standart sapmanın `5.20 sn`'den `2.09 sn`'ye inmesi, adaptif kontrolün farklı rastgele trafik profillerinde daha kararlı sonuç verdiğini göstermektedir.
+- **S3 — Karmaşık Bozulma ve Çift Yönlü Yük Altında Ödünleşim:** Yan yollardan yoğun katılım (250–850 sn) ile K2 doğu yaklaşımındaki şerit kapanmasının (300–800 sn) çakıştığı bu senaryoda adaptif kontrol (`11, 16, 10` karar) toplam ortalama kuyruğu **`%4.59`** (`4.35 → 4.15 araç`), ana yön ortalama kuyruğunu `2.65 → 2.14 araç` azaltmış ve koridordan geçen araç akışını (throughput) **`%1.05`** (`1433 → 1448 araç/saat`) artırmıştır. Öte yandan, iki yönün aynı anda dar boğaza girdiği aralıklarda 3 ardışık pencere onay süresi, 40 sn cooldown ve sabit eşik geçişleri nedeniyle yan yol kuyruğu (`1.71 → 2.02 araç`), ortalama bekleme süresi (`-2.36%`) ve duruş sayısı (`-17.39%`) hafif artış göstermiştir. Bu bulgu, tek yönlü baskın zirvelerde (`S2`) son derece etkili olan kural tabanlı kontrolün, eşzamanlı iki yönlü doygunluk + fiziksel şerit daralması (`S3`) altında yönler arası doğal bir bekleme-kuyruk ödünleşimi (*trade-off*) sergilediğini ortaya koymaktadır.
