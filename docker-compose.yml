@@ -82,7 +82,6 @@ services:
       retries: 12
       start_period: 15s
 
-  # Spark isi Faz 2'de eklenecek (spark_streaming/). Simdilik konteyner ayakta.
   spark:
     build:
       context: .
@@ -99,8 +98,11 @@ services:
       KAFKA_BOOTSTRAP: ${KAFKA_BOOTSTRAP:-kafka:9092}
       CLICKHOUSE_HOST: ${CLICKHOUSE_HOST:-clickhouse}
       CLICKHOUSE_HTTP_PORT: ${CLICKHOUSE_HTTP_PORT:-8123}
+      CONFIG_DIR: /opt/configs
+      TARGET_RUN_ID: ${TARGET_RUN_ID:-}
     volumes:
       - spark-ivy:/tmp/ivy
+      - ./configs:/opt/configs:ro
     # startingOffsets=latest oldugu icin producer Spark hazir olmadan baslamamali.
     # Sorgu baslayinca checkpoint altinda "metadata" dosyasi olusur: hazirlik isareti.
     healthcheck:
@@ -143,6 +145,9 @@ services:
         condition: service_completed_successfully
     environment:
       KAFKA_BOOTSTRAP: ${KAFKA_BOOTSTRAP:-kafka:9092}
+      CONFIG_DIR: /opt/configs
+    volumes:
+      - ./configs:/opt/configs:ro
     restart: unless-stopped
 
   producer:
@@ -163,6 +168,7 @@ services:
         condition: service_started
     environment:
       KAFKA_BOOTSTRAP: ${KAFKA_BOOTSTRAP:-kafka:9092}
+      CONFIG_DIR: /opt/configs
       SCENARIO: ${SCENARIO:-S2}
       CONTROL_MODE: ${CONTROL_MODE:-adaptive}
       SEED: ${SEED:-42}
@@ -170,6 +176,11 @@ services:
       SIM_STEP_DELAY_MS: ${SIM_STEP_DELAY_MS:-100}
       SYNC_MODE: ${SYNC_MODE:-true}
       RUN_ID: ${RUN_ID:-}
+      SAVE_SUMO_OUTPUTS: ${SAVE_SUMO_OUTPUTS:-false}
+      SUMO_OUTPUTS_DIR: ${SUMO_OUTPUTS_DIR:-/app/sumo/outputs}
+    volumes:
+      - ./configs:/opt/configs:ro
+      - ./sumo/outputs:/app/sumo/outputs
     # Simulasyon bitince konteyner kapanir; yeni kosum icin: docker compose up producer
     restart: "no"
 
