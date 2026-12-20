@@ -127,3 +127,130 @@ Sabit zamanlı referans planda yapılan 9 ön doğrulama koşumunun tamamı `0 h
 Asenkron kapalı çevrimde bir kararın SUMO'ya kaç simülasyon saniyesi sonra uygulanacağı anlık CPU/ağ gecikmesine bağlı olarak değişebilir ve aynı tohumda farklı sonuçlar doğurabilir. Bunu önlemek için `producer/traci_producer.py` içinde iki çalışma modu desteklenir:
 - **`SYNC_MODE=true` (Varsayılan Deney Modu):** Producer her 10 sn pencere sınırında ham olayları Kafka'ya `flush` eder ve `traffic.control.commands` topic'ini `command_wait_ms = 2000 ms` üst sınırına kadar yoklayarak deterministik ve tekrarlanabilir deney koşumu sağlar.
 - **`SYNC_MODE=false` (Canlı Demo Modu):** Pencere sınırında bloklayıcı bekleme yapılmaz; simülasyon `SIM_STEP_DELAY_MS` hızıyla kesintisiz akar ve gelen komutlar bir sonraki adımda asenkron olarak uygulanır.
+
+---
+
+## 5. Adaptif Sinyal Planları ve Geçiş Güvenliği (`tls_plans.add.xml`)
+
+### 5.1. K1, K2 ve K3 Sinyal Planı Süre Tablosu
+`sumo/network/tls_plans.add.xml` dosyasında her üç kavşak (`K1`, `K2`, `K3`) için `configs/thresholds.yaml` ile birebir aynı kimliklere sahip 4 adaptif sinyal planı (`PLAN_LOW`, `PLAN_MEDIUM`, `PLAN_HIGH_MAIN`, `PLAN_HIGH_SIDE`) ve sabit zamanlı referans hattını koruyan `PLAN_FIXED` tanımlanmıştır.
+
+Üç kavşağın tamamında orijinal `corridor.net.xml` ağıyla birebir aynı 4 fazlı yapı kullanılır (Faz 0: `main` yeşil, Faz 1: `main` sarı, Faz 2: `side` yeşil, Faz 3: `side` sarı; orijinal ağda tüm-kırmızı fazı bulunmadığından 0 sn'dir). SUMO, ek dosyadaki son `<tlLogic>` tanımını $t=0$ anında aktif program yaptığı için `PLAN_FIXED` her kavşakta en sona yerleştirilmiştir.
+
+| Plan (`programID`) | Faz 0 (`main` Yeşil) | Faz 1 (`main` Sarı) | Faz 2 (`side` Yeşil) | Faz 3 (`side` Sarı) | Tüm-Kırmızı | Toplam Çevrim | Hedef Kullanım |
+|---|---:|---:|---:|---:|---:|---:|---|
+| **`PLAN_LOW`** | 24 sn | 6 sn | 18 sn | 6 sn | 0 sn | **54 sn** | Düşük yoğunlukta kısa çevrimle bekleme azaltma |
+| **`PLAN_MEDIUM`** | 36 sn | 6 sn | 24 sn | 6 sn | 0 sn | **72 sn** | Orta yoğunlukta ana artere hafif öncelikli dengeli akış |
+| **`PLAN_HIGH_MAIN`** | 60 sn | 6 sn | 16 sn | 6 sn | 0 sn | **88 sn** | Ana arter yoğunluğunda (`S2`) ana yön kapasitesini artırma |
+| **`PLAN_HIGH_SIDE`** | 20 sn | 6 sn | 54 sn | 6 sn | 0 sn | **86 sn** | Yan yol yoğunluğunda (`S3`) yan yol kuyruğunu tahliye etme |
+| **`PLAN_FIXED`** *(t=0 baz)* | 39 sn | 6 sn | 39 sn | 6 sn | 0 sn | **90 sn** | Sabit zamanlı referans plan (`corridor.net.xml` ile birebir) |
+
+### 5.2. Faz Geçiş Güvenliği ve Doğrulama Sonuçları
+SUMO'da `traci.trafficlight.setProgram()` çağrısı farklı faz sayısına veya farklı faz sırasına sahip bir programa geçildiğinde faz indeksini sıfırlayabilir, sarı güvenlik fazının atlanmasına ve kavşak içi çarpışmalara yol açabilir. Bu riski ortadan kaldırmak için tüm planlar her kavşakta:
+- Birebir aynı faz sayısı (`4`), aynı faz sırası ve aynı sinyal durum (`state`) dizgeleriyle (`K1`: 14 bağlantı, `K2`: 10 bağlantı, `K3`: 9 bağlantı),
+- Kısaltılmayan `6 sn` sarı güvenlik fazlarıyla
+
+yazılmıştır. `sumo/network/test_signal_plans.py` otomatik doğrulama paketiyle (`5/5` test başarılı):
+1. `S1_seed42` açılışında ($t=0$) her 3 kavşakta aktif planın `PLAN_FIXED` olduğu,
+2. `S2_seed42` ve `S3_seed42` üzerinde yeşil ve sarı faz anlarında `PLAN_LOW → PLAN_MEDIUM → PLAN_HIGH_MAIN → PLAN_HIGH_SIDE → PLAN_FIXED` geçişlerinin geçerli faz indeksinde (`0..3`), `0` hata, `0` çarpışma ve `0` teleport ile gerçekleştiği,
+3. `S3_seed42`'de `t=300 sn` sonrası şerit kapanmasının (`S3_disruption.add.xml`) `tls_plans.add.xml` ile çakışmadan birlikte çalıştığı,
+4. Yön etkinliği ön kontrolünde (250–850 sn, seed 42) `S2`'de `PLAN_HIGH_MAIN`'in ana arter kuyruğunu `17.12 → 5.14` araç (`%70.0` azalma), `S3`'te `PLAN_HIGH_SIDE`'ın yan yol kuyruğunu `7.16 → 2.74` araç (`%61.7` azalma) seviyesine indirdiği doğrulanmıştır.
+
+---
+
+## 6. Eşik Tabanlı Karar Motoru, Hysteresis ve Cooldown Mekanizması
+
+### 6.1. Eşik ve Kontrol Parametreleri (`configs/thresholds.yaml`)
+Karar servisi (`decision_service/`) içinde hiçbir eşik veya plan adı sabit kodlanmamıştır; tüm parametreler `configs/thresholds.yaml` ve `configs/topics.yaml` dosyalarından okunur:
+
+| Kategori | Parametre | Değer | Açıklama |
+|---|---|---|---|
+| Pencereleme | `window.size_sim_s` | `10` sn | Olay zamanı (`sim_time`) tumbling pencere boyutu |
+| Pencereleme | `window.watermark_sim_s` | `5` sn | Spark Structured Streaming geç olay eşiği |
+| Karar Kararlılığı | `window.consecutive_windows_up` | `3` pencere | Yukarı seviye geçişi için gereken ardışık pencere sayısı |
+| Karar Kararlılığı | `window.consecutive_windows_down` | `2` pencere | Hysteresis alt bandında aşağı geçiş için ardışık pencere sayısı |
+| Kontrol | `control.cooldown_sim_s` | `40` sn | Plan değişiklikleri arası minimum simülasyon süresi |
+| Kontrol | `control.sync_mode` | `true` | Pencere sınırında deterministik komut bekleme modu |
+| Kontrol | `control.command_wait_ms` | `2000` ms | `SYNC_MODE=true` iken komut bekleme üst sınırı |
+| `HIGH` Girişi | `thresholds.high_enter` | `queue_sum >= 12.0` veya `occupancy_pct >= 65.0` veya `avg_speed_mps <= 5.0` | Yüksek yoğunluk tetikleme eşikleri |
+| `HIGH` Çıkışı | `thresholds.high_exit` | `queue_sum <= 7.0` ve `occupancy_pct <= 45.0` | Yüksek yoğunluktan düşüş hysteresis alt bandı |
+| `MEDIUM` Girişi | `thresholds.medium_enter` | `queue_sum >= 6.0` veya `occupancy_pct >= 35.0` | Orta yoğunluk tetikleme eşikleri |
+| `MEDIUM` Çıkışı | `thresholds.medium_exit` | `queue_sum <= 3.0` ve `occupancy_pct <= 20.0` | Düşük yoğunluğa iniş hysteresis alt bandı |
+
+### 6.2. Durum Geçiş Mantığı ve Salınım Önleme
+`decision_service/decision_engine.py` içindeki `ThresholdDecisionEngine`, her `(run_id, junction_id)` çifti için bağımsız durum (`JunctionState`) tutarak `K1`, `K2`, `K3` kavşaklarının ve ardışık deney koşumlarının birbirini etkilemesini engeller. `control_mode == "fixed"` akışlarında hiçbir kontrol komutu üretilmez.
+
+1. **Hysteresis (Ara Bant Koruması):** Bir kavşak `HIGH` seviyesindeyken metrikler `high_exit` ile `high_enter` arasındaki ara bantta (ör. `7.0 < total_queue < 12.0`) kaldığı sürece mevcut seviye korunur; benzer şekilde `MEDIUM` seviyesinde `medium_exit` ile `medium_enter` arası ara bantta seviye düşürülmez. Bu mekanizma sınır değerlerdeki sürekli ileri-geri salınımı (*ping-pong*) önler.
+2. **Boş Pencere Düşük Hız Koruması:** Araç bulunmayan veya çok seyrek pencerelerde hız metriğinin düşük/sıfır gelmesi nedeniyle yanlış `HIGH` tetiklenmesini önlemek için `avg_speed_mps <= 5.0` kuralı yalnızca trafik varlığı doğrulandığında (`record_count > 0` ve `total_queue >= 3.0` veya `avg_occupancy_pct >= 20.0`) etkinleşir.
+3. **Ardışık Pencere Onayı:** Geçici anlık dalgalanmaları filtrelemek için yukarı geçişlerde (`LOW → MEDIUM`, `MEDIUM → HIGH`, `LOW → HIGH`) ardışık `3`, aşağı geçişlerde (`HIGH → MEDIUM`, `MEDIUM → LOW`) ardışık `2` pencere koşulunun sağlanması zorunludur.
+4. **Simülasyon Zamanı Bazlı Cooldown:** Duvar saati yerine pencere bitiş zamanı (`window_end_sim_s`) üzerinden `cooldown_sim_s = 40 sn` uygulanır; son plan değişikliğinden itibaren 40 simülasyon saniyesi dolmadan yeni komut üretilmez.
+5. **Yön Seçimi (`HIGH`):** `HIGH` seviyesine geçildiğinde `main_queue_sum >= side_queue_sum` ise `PLAN_HIGH_MAIN`, `side_queue_sum > main_queue_sum` ise `PLAN_HIGH_SIDE` seçilir. `HIGH` seviyesindeyken baskın yön tersine dönerse aynı ardışık pencere ve cooldown kurallarıyla `PLAN_HIGH_MAIN ↔ PLAN_HIGH_SIDE` geçişi yapılır.
+
+### 6.3. Birim Test ve Kapalı Çevrim Ön Doğrulama Bulguları
+- **Karar servisi birim testleri (`decision_service/test_decision_service.py`):** `8/8` test başarılı (YAML yükleme, 3 pencere yukarı / 2 pencere aşağı kuralı, hysteresis ara bant koruması, 40 sn cooldown engeli, `PLAN_HIGH_MAIN` / `PLAN_HIGH_SIDE` yön seçimi ve yön değişimi, boş pencere koruması, `(run_id, junction_id)` izolasyonu, `fixed` mod atlama ve `traffic.control.commands` 10/10 şema uyumu).
+- **Producer ve gerçek SUMO kapalı çevrim testleri (`producer/test_producer.py`):** `14/14` test başarılı. `S2_seed42` (600 sn, `adaptive` + `SYNC_MODE`) kapalı çevriminde 5 canlı plan geçişi (`PLAN_HIGH_MAIN` dahil) ve `S3_seed42` (600 sn) kapalı çevriminde 8 canlı plan geçişi `0` hata, `0` çarpışma ve `0` teleport ile doğrulanmış; üretilen `traffic.control.decisions` mesajlarının 15/15 şema ve ClickHouse kolonlarıyla birebir uyumlu olduğu teyit edilmiştir.
+
+---
+
+## 7. Trafik Performans Sonuçları (18 Deney)
+
+### 7.1. Değerlendirme Metrikleri ve Yüzde İyileşme Formülleri
+Her senaryo için 3 tohum (`42`, `100`, `2026`) üzerinden **Ortalama ± Standart Sapma** hesaplanır ve aşağıdaki 6 trafik metriği SUMO XML çıktılarından elde edilir:
+
+| Metrik | Birim | SUMO Kaynağı / Hesaplama | İyileşme Yönü |
+|---|---|---|---|
+| Ortalama bekleme süresi | sn | `--tripinfo-output` → `waitingTime` ortalaması | Düşük iyi |
+| Ortalama / maks. kuyruk uzunluğu | araç (veya m) | `--queue-output` (canlıda `junction_metrics`) | Düşük iyi |
+| Ortalama seyahat süresi | sn | `--tripinfo-output` → `duration` ortalaması | Düşük iyi |
+| Trafik akışı (Throughput) | araç/saat | 1200 sn'de tamamlanan araç sayısı $\times 3$ | Yüksek iyi |
+| Ortalama hız | m/s | `--tripinfo-output` → `routeLength / duration` ortalaması | Yüksek iyi |
+| Ortalama duruş sayısı | adet/araç | `--tripinfo-output` → `waitingCount` ortalaması | Düşük iyi |
+
+Yön-duyarlı yüzde iyileşme formülleri (pozitif değer = adaptif kontrol lehine iyileşme):
+
+- **Düşük olması iyi metrikler** (bekleme süresi, kuyruk, seyahat süresi, duruş sayısı):
+  $$\text{İyileşme (\%)} = \frac{\text{Sabit} - \text{Adaptif}}{\text{Sabit}} \times 100$$
+- **Yüksek olması iyi metrikler** (throughput, ortalama hız):
+  $$\text{İyileşme (\%)} = \frac{\text{Adaptif} - \text{Sabit}}{\text{Sabit}} \times 100$$
+
+### 7.2. Senaryo Bazlı Karşılaştırma Tabloları (3 Seed: 42, 100, 2026)
+
+> **Not:** Bu tablo şablonu, 18 deneyin kesin çıktıları (`experiments/results/summary.csv` ve `analysis/` özet tabloları) `dev` dalına birleştirildiğinde gerçek değerlerle doldurulacaktır.
+
+#### S1 — Normal Trafik (Baz Senaryo)
+| Metrik | Sabit Zamanlı (Ort. ± Std) | Adaptif Kontrol (Ort. ± Std) | İyileşme (%) |
+|---|---:|---:|---:|
+| Ortalama bekleme süresi (sn) | `[TBD: experiments/results/summary.csv]` | `[TBD: experiments/results/summary.csv]` | `[TBD: experiments/results/summary.csv]` |
+| Ortalama kuyruk | `[TBD: experiments/results/summary.csv]` | `[TBD: experiments/results/summary.csv]` | `[TBD: experiments/results/summary.csv]` |
+| Maksimum kuyruk | `[TBD: experiments/results/summary.csv]` | `[TBD: experiments/results/summary.csv]` | `[TBD: experiments/results/summary.csv]` |
+| Ortalama seyahat süresi (sn) | `[TBD: experiments/results/summary.csv]` | `[TBD: experiments/results/summary.csv]` | `[TBD: experiments/results/summary.csv]` |
+| Throughput (araç/saat) | `[TBD: experiments/results/summary.csv]` | `[TBD: experiments/results/summary.csv]` | `[TBD: experiments/results/summary.csv]` |
+| Ortalama hız (m/s) | `[TBD: experiments/results/summary.csv]` | `[TBD: experiments/results/summary.csv]` | `[TBD: experiments/results/summary.csv]` |
+| Ortalama duruş sayısı | `[TBD: experiments/results/summary.csv]` | `[TBD: experiments/results/summary.csv]` | `[TBD: experiments/results/summary.csv]` |
+
+#### S2 — Yüksek Yoğunluk (250–850 sn Ana Yön Talep Artışı)
+| Metrik | Sabit Zamanlı (Ort. ± Std) | Adaptif Kontrol (Ort. ± Std) | İyileşme (%) |
+|---|---:|---:|---:|
+| Ortalama bekleme süresi (sn) | `[TBD: experiments/results/summary.csv]` | `[TBD: experiments/results/summary.csv]` | `[TBD: experiments/results/summary.csv]` |
+| Ortalama kuyruk | `[TBD: experiments/results/summary.csv]` | `[TBD: experiments/results/summary.csv]` | `[TBD: experiments/results/summary.csv]` |
+| Maksimum kuyruk | `[TBD: experiments/results/summary.csv]` | `[TBD: experiments/results/summary.csv]` | `[TBD: experiments/results/summary.csv]` |
+| Ortalama seyahat süresi (sn) | `[TBD: experiments/results/summary.csv]` | `[TBD: experiments/results/summary.csv]` | `[TBD: experiments/results/summary.csv]` |
+| Throughput (araç/saat) | `[TBD: experiments/results/summary.csv]` | `[TBD: experiments/results/summary.csv]` | `[TBD: experiments/results/summary.csv]` |
+| Ortalama hız (m/s) | `[TBD: experiments/results/summary.csv]` | `[TBD: experiments/results/summary.csv]` | `[TBD: experiments/results/summary.csv]` |
+| Ortalama duruş sayısı | `[TBD: experiments/results/summary.csv]` | `[TBD: experiments/results/summary.csv]` | `[TBD: experiments/results/summary.csv]` |
+
+#### S3 — Bozulma Senaryosu (250–850 sn Yan Yol Yoğunluğu + 300–800 sn K2 Şerit Kapanması)
+| Metrik | Sabit Zamanlı (Ort. ± Std) | Adaptif Kontrol (Ort. ± Std) | İyileşme (%) |
+|---|---:|---:|---:|
+| Ortalama bekleme süresi (sn) | `[TBD: experiments/results/summary.csv]` | `[TBD: experiments/results/summary.csv]` | `[TBD: experiments/results/summary.csv]` |
+| Ortalama kuyruk | `[TBD: experiments/results/summary.csv]` | `[TBD: experiments/results/summary.csv]` | `[TBD: experiments/results/summary.csv]` |
+| Maksimum kuyruk | `[TBD: experiments/results/summary.csv]` | `[TBD: experiments/results/summary.csv]` | `[TBD: experiments/results/summary.csv]` |
+| Ortalama seyahat süresi (sn) | `[TBD: experiments/results/summary.csv]` | `[TBD: experiments/results/summary.csv]` | `[TBD: experiments/results/summary.csv]` |
+| Throughput (araç/saat) | `[TBD: experiments/results/summary.csv]` | `[TBD: experiments/results/summary.csv]` | `[TBD: experiments/results/summary.csv]` |
+| Ortalama hız (m/s) | `[TBD: experiments/results/summary.csv]` | `[TBD: experiments/results/summary.csv]` | `[TBD: experiments/results/summary.csv]` |
+| Ortalama duruş sayısı | `[TBD: experiments/results/summary.csv]` | `[TBD: experiments/results/summary.csv]` | `[TBD: experiments/results/summary.csv]` |
+
+### 7.3. Trafik Bulguları Analiz Taslağı (Deney Verileri Geldiğinde Doldurulacak)
+- **S1 — Baz Koruma:** Normal talep altında adaptif kontrolün gereksiz plan salınımı yapmadan (`PLAN_LOW` / `PLAN_MEDIUM` bandında kalarak) sabit zamanlı performansı koruyup bekleme sürelerini iyileştirip iyileştirmediği değerlendirilecektir.
+- **S2 — Ana Koridor Baskılama:** 250–850 sn ana arter zirvesinde `PLAN_HIGH_MAIN` geçişlerinin ortalama bekleme süresi, kuyruk uzunluğu ve seyahat süresinde sağladığı yüzde iyileşme ve 3 tohum arası tutarlılık (düşük standart sapma) yorumlanacaktır.
+- **S3 — Yan Yol ve Bozulma Tepkisi:** 250–850 sn yan yol yoğunluğu ile 300–800 sn K2 şerit kapanmasının birleşik etkisinde adaptif kontrolün ana ve yan yön kuyruklarını nasıl dengelediği ve sabit zamanlıya kıyasla toplam gecikmeye etkisi incelenecektir.
