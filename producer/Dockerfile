@@ -13,7 +13,7 @@ WORKDIR /app
 
 COPY producer/requirements.txt /tmp/producer-requirements.txt
 # traci/sumolib ile ayni surum: sumo ikili dosyasi pip paketinden gelir (apt kurulumu yok)
-RUN pip install --no-cache-dir -r /tmp/producer-requirements.txt eclipse-sumo==1.29.0
+RUN pip install --no-cache-dir -r /tmp/producer-requirements.txt eclipse-sumo==1.29.0 sumo-data==1.29.0
 
 ENV SUMO_HOME=/usr/local/lib/python3.11/site-packages/sumo \
     SUMO_BINARY=sumo \
