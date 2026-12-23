@@ -12,11 +12,11 @@ Bu servis, Spark Structured Streaming tarafından `traffic.metrics.windowed` Kaf
 
 ## Dosya Yapısı
 
-- `config.py` — `configs/topics.yaml`, `configs/thresholds.yaml` ve ortam değişkeni okuyucusu
-- `schema_validator.py` — `traffic.metrics.windowed` (17 alan) ve `traffic.control.commands` (10 alan) doğrulayıcısı
-- `decision_engine.py` — Kafka bağımlılığı olmayan saf Python durumlu karar motoru
-- `service.py` — `confluent-kafka` tabanlı canlı dinleyici + `--dry-run` / `--input-jsonl` çevrimdışı mod
-- `test_decision_service.py` — Eşik, hysteresis, ardışık pencere, cooldown, yön seçimi, izolasyon ve şema testleri
+- `config.py`: `configs/topics.yaml`, `configs/thresholds.yaml` ve ortam değişkeni okuyucusu
+- `schema_validator.py`: `traffic.metrics.windowed` (17 alan) ve `traffic.control.commands` (10 alan) doğrulayıcısı
+- `decision_engine.py`: Kafka bağımlılığı olmayan saf Python durumlu karar motoru
+- `service.py`: `confluent-kafka` tabanlı canlı dinleyici + `--dry-run` / `--input-jsonl` çevrimdışı mod
+- `test_decision_service.py`: Eşik, hysteresis, ardışık pencere, cooldown, yön seçimi, izolasyon ve şema testleri
 
 ## Kurulum ve Çalıştırma
 

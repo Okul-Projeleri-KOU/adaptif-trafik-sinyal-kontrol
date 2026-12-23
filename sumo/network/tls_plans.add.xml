@@ -9,7 +9,7 @@
   PLAN_FIXED en sona yerlestirilmistir.
 -->
 <additional>
-    <!-- ==================== K1: Sevket Tokus / Yunus Emre x Stad Cad. ==================== -->
+    <!-- K1: Sevket Tokus / Yunus Emre x Stad Cad. -->
     <tlLogic id="K1" type="static" programID="PLAN_LOW" offset="0">
         <phase duration="24" state="GGGggGGGggrrrr"/>
         <phase duration="6"  state="yyyyyyyyyyrrrr"/>
@@ -41,7 +41,7 @@
         <phase duration="6"  state="rrrrrrrrrryyyy"/>
     </tlLogic>
 
-    <!-- ==================== K2: Sevket Tokus x Yayla Yolu Cad. ==================== -->
+    <!-- K2: Sevket Tokus x Yayla Yolu Cad. -->
     <tlLogic id="K2" type="static" programID="PLAN_LOW" offset="0">
         <phase duration="24" state="rrrrGGggGG"/>
         <phase duration="6"  state="rrrryyyyyy"/>
@@ -73,7 +73,7 @@
         <phase duration="6"  state="yyyyrrrrrr"/>
     </tlLogic>
 
-    <!-- ==================== K3: Sevket Tokus / Hasan Akcalioglu x Hacet Cad. ==================== -->
+    <!-- K3: Sevket Tokus / Hasan Akcalioglu x Hacet Cad. -->
     <tlLogic id="K3" type="static" programID="PLAN_LOW" offset="0">
         <phase duration="24" state="GGGrrrGgg"/>
         <phase duration="6"  state="yyyrrryyy"/>

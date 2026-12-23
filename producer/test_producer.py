@@ -153,11 +153,10 @@ class TestEnvAndCliPrecedence(unittest.TestCase):
     """CLI > ENV > varsayilan oncelik sirasini ve .env.example uyumunu dogrular."""
 
     def test_sumo_binary_precedence(self) -> None:
-        # 1. CLI her seyi ezer
         with patch.dict(os.environ, {"SUMO_BINARY": "sumo-gui"}, clear=False):
             self.assertEqual(resolve_sumo_binary("/custom/sumo"), "/custom/sumo")
 
-        # 2. ENV (SUMO_BINARY=sumo-gui) .venv/bin/sumo tarafindan ezilmez
+        # SUMO_BINARY=sumo-gui, .venv/bin/sumo tarafindan ezilmemeli
         with patch.dict(os.environ, {"SUMO_BINARY": "sumo-gui"}, clear=False):
             resolved = resolve_sumo_binary(None)
             self.assertTrue(
@@ -165,11 +164,9 @@ class TestEnvAndCliPrecedence(unittest.TestCase):
                 f"SUMO_BINARY=sumo-gui bekleniyordu, gelen: {resolved}",
             )
 
-        # 3. ENV tam yol verilirse aynen kullanilir
         with patch.dict(os.environ, {"SUMO_BINARY": "/opt/sumo/bin/sumo-gui"}, clear=False):
             self.assertEqual(resolve_sumo_binary(None), "/opt/sumo/bin/sumo-gui")
 
-        # 4. ENV bos ise fallback .venv/bin/sumo veya sumo olur
         with patch.dict(os.environ, {"SUMO_BINARY": ""}, clear=False):
             resolved = resolve_sumo_binary(None)
             self.assertTrue(resolved.endswith("sumo"))
@@ -217,7 +214,6 @@ class TestEnvAndCliPrecedence(unittest.TestCase):
             self.assertEqual(args_cli.seed, 42)
 
     def test_config_dir_and_sumo_outputs_env_precedence(self) -> None:
-        # 1. CONFIG_DIR: CLI > ENV > /opt/configs > ./configs
         with patch.dict(os.environ, {"CONFIG_DIR": "/custom/env/configs"}, clear=False):
             self.assertEqual(resolve_config_dir("/cli/configs"), Path("/cli/configs"))
             self.assertEqual(resolve_config_dir(None), Path("/custom/env/configs"))
@@ -225,7 +221,6 @@ class TestEnvAndCliPrecedence(unittest.TestCase):
         with patch.dict(os.environ, {"CONFIG_DIR": ""}, clear=False):
             self.assertEqual(resolve_config_dir(None), PROJECT_ROOT / "configs")
 
-        # 2. SAVE_SUMO_OUTPUTS: CLI > ENV > False
         with patch.dict(os.environ, {"SAVE_SUMO_OUTPUTS": "true"}, clear=False):
             self.assertTrue(resolve_save_sumo_outputs(None))
             self.assertFalse(resolve_save_sumo_outputs(False))
@@ -234,7 +229,6 @@ class TestEnvAndCliPrecedence(unittest.TestCase):
         with patch.dict(os.environ, {"SAVE_SUMO_OUTPUTS": ""}, clear=False):
             self.assertFalse(resolve_save_sumo_outputs(None))
 
-        # 3. SUMO_OUTPUTS_DIR: CLI > ENV > sumo/outputs
         with patch.dict(os.environ, {"SUMO_OUTPUTS_DIR": "/tmp/custom_out"}, clear=False):
             self.assertEqual(resolve_outputs_dir("/tmp/cli_out"), Path("/tmp/cli_out"))
             self.assertEqual(resolve_outputs_dir(None), Path("/tmp/custom_out"))
@@ -291,7 +285,7 @@ class ScriptedCommandSource:
         self.poll_calls.append(timeout_s)
         if timeout_s > 0:
             self._sync_call_idx += 1
-            # Gercekci kisa bekleme (5 ms) — command_wait_ms olcumunu test etmek icin
+            # command_wait_ms olcumu icin kisa bekleme (5 ms)
             time.sleep(0.005)
             return list(self.scheduled.pop(self._sync_call_idx, []))
         return []
@@ -474,7 +468,7 @@ class TestControlCommandsAndSyncMode(unittest.TestCase):
         }
         valid_cmd = dict(wrong_run_cmd, run_id="S1_adaptive_seed42_sync")
 
-        # 1. fixed modda applier verilse bile komut ASLA uygulanmaz
+        # fixed modda applier verilse bile komut uygulanmaz
         fixed_sink = MockKafkaSink()
         fixed_src = ScriptedCommandSource({1: [valid_cmd]})
         fixed_cfg = load_control_config(cli_sync_mode=True, cli_command_wait_ms=50)
@@ -509,7 +503,7 @@ class TestControlCommandsAndSyncMode(unittest.TestCase):
         self.assertEqual(len(fixed_src.poll_calls), 0)
         self.assertFalse(fixed_summary["sync_mode"])
 
-        # 2. adaptive + SYNC_MODE: farkli run_id yok sayilir, eslesen uygulanir ve wait_ms olculur
+        # adaptive + SYNC_MODE: farkli run_id yok sayilir, eslesen uygulanir ve wait_ms olculur
         adapt_sink = MockKafkaSink()
         adapt_src = ScriptedCommandSource({1: [wrong_run_cmd, valid_cmd]})
         adapt_cfg = load_control_config(cli_sync_mode=True, cli_command_wait_ms=50)

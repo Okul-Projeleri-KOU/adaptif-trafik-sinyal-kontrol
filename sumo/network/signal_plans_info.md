@@ -7,11 +7,11 @@ Bu belge, Antalya / Alanya 25 Metrelik Yol (Şevket Tokuş Caddesi) koridorundak
 Üç kavşağın tamamında `corridor.net.xml` ile birebir aynı **4 fazlı** yapı, aynı faz sırası, aynı state dizgeleri ve korunan **6 sn sarı güvenlik süreleri** kullanılır (tüm-kırmızı fazı orijinal ağda bulunmadığından 0 sn'dir):
 
 - **Faz 0:** Ana arter (`main`) yeşil
-- **Faz 1:** Ana arter (`main`) sarı (`6 sn` — sabit)
+- **Faz 1:** Ana arter (`main`) sarı (`6 sn`, sabit)
 - **Faz 2:** Yan yol (`side`) yeşil
-- **Faz 3:** Yan yol (`side`) sarı (`6 sn` — sabit)
+- **Faz 3:** Yan yol (`side`) sarı (`6 sn`, sabit)
 
-> **Sabit Zamanlı Baz Hat Koruması:** SUMO, ek dosyadaki aynı kavşağa ait son `<tlLogic>` tanımını `t=0` anında aktif program olarak yükler. Bu nedenle her kavşakta orijinal `corridor.net.xml` süreleriyle birebir aynı olan `PLAN_FIXED` en sona yerleştirilmiştir; sabit zamanlı koşumlarda Faz 2.1 referans sonuçları değişmeden korunur.
+> **Sabit Zamanlı Baz Hat Koruması:** SUMO, ek dosyadaki aynı kavşağa ait son `<tlLogic>` tanımını `t=0` anında aktif program olarak yükler. Bu nedenle her kavşakta orijinal `corridor.net.xml` süreleriyle birebir aynı olan `PLAN_FIXED` en sona yerleştirilmiştir; sabit zamanlı koşumlarda referans baz hat sonuçları değişmeden korunur.
 
 ## 2. Plan Süreleri Tablosu (K1, K2 ve K3 için)
 

@@ -15,7 +15,7 @@ Tüm senaryo dosyaları `sumo/scenarios/` altında düz ve standart bir adlandı
 
 ## 2. Senaryo Profilleri ve Akış Oranları (araç/saat)
 
-### S1 — Normal Trafik (Baz Senaryo, 0–1200 sn)
+### S1: Normal Trafik (Baz Senaryo, 0–1200 sn)
 Ana arter ve yan yollarda dengeli, akıcı baz talep. Sabit zamanlı kontrolde tıkanma oluşmaz; kavşak kuyrukları tüm pencerelerde `LOW` / alt-`MEDIUM` bandında kalır (`high_enter = 12.0` eşiği aşılmaz).
 
 | Rota | Yön / Yaklaşım | 0–1200 sn (araç/saat) |
@@ -26,7 +26,7 @@ Ana arter ve yan yollarda dengeli, akıcı baz talep. Sabit zamanlı kontrolde t
 | `side_K2_to_west` / `side_K2_to_east` | K2 yan yol (Yayla Yolu Cad.) | 60 / 45 |
 | `side_K3_to_east` / `side_K3_to_west` | K3 yan yol (Hacet Cad.) | 55 / 30 |
 
-### S2 — Yüksek Yoğunluk (Ana Yön Talep Artışı)
+### S2: Yüksek Yoğunluk (Ana Yön Talep Artışı)
 Baz akış üzerine **250–850 sn** aralığında ana koridorda (`main_WE_full` ve `main_EW_full`) belirgin zirve talep artışı uygulanır. Sabit zamanlı kontrolde ana yönde yüksek kuyruk ve bekleme artışı oluşarak `configs/thresholds.yaml` içindeki `high_enter` eşiği aşılır (`PLAN_HIGH_MAIN` tetiklenme koşulu).
 
 | Rota | 0–250 sn | 250–850 sn (Zirve) | 850–1200 sn |
@@ -37,7 +37,7 @@ Baz akış üzerine **250–850 sn** aralığında ana koridorda (`main_WE_full`
 | `side_K2_to_west` / `side_K2_to_east` | 65 / 45 | 80 / 55 | 65 / 45 |
 | `side_K3_to_east` / `side_K3_to_west` | 55 / 35 | 65 / 40 | 55 / 35 |
 
-### S3 — Bozulma Senaryosu (Yan Yoldan Yoğun Katılım + K2 Şerit Kapanması)
+### S3: Bozulma Senaryosu (Yan Yoldan Yoğun Katılım + K2 Şerit Kapanması)
 **250–850 sn** aralığında K1, K2 ve K3 yan yollarından yoğun katılım uygulanır; ayrıca **300–800 sn** aralığında `S3_disruption.add.xml` ile K2 doğu ana yaklaşımında (`187029079#4_0`) tek şerit kapanması (kapasite azalması) oluşturulur. Sabit zamanlı kontrolde özellikle yan yol kuyrukları S1'e kıyasla 3–4 kat artarak `high_enter` eşiğini aşar (`PLAN_HIGH_SIDE` ve adaptif kontrol farkı).
 
 | Rota | 0–250 sn | 250–850 sn (Bozulma) | 850–1200 sn |
