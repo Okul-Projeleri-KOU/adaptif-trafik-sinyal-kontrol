@@ -5,7 +5,7 @@ Bu belge, OpenStreetMap (OSM) verisinden SUMO yol ağına dönüştürülen Anta
 ## 1. Seçilen Konum ve Harita Kaynağı
 
 - **Bölge:** Antalya / Alanya Merkez
-- **Ana Arter:** 25 Metrelik Yol — Şevket Tokuş Caddesi (batıda Yunus Emre Caddesi, doğuda Hasan Akçalıoğlu Caddesi devamı)
+- **Ana Arter:** 25 Metrelik Yol (Şevket Tokuş Caddesi; batıda Yunus Emre Caddesi, doğuda Hasan Akçalıoğlu Caddesi devamı)
 - **Harita Kaynağı:** OpenStreetMap API v0.6 (`https://api.openstreetmap.org/api/0.6/map`)
 - **Ham OSM İndirme Sınırları (Bounding Box):**
   - Batı (min_lon): `31.9880`
@@ -30,7 +30,7 @@ Ana arter üzerinde birbirine doğrudan bağlı, ardışık 3 adet sinyalize kav
 - **K1 ↔ K2:** Çift yönlü kesintisiz bağlantı (~723 m kuş uçuşu mesafe).
 - **K2 ↔ K3:** Çift yönlü kesintisiz bağlantı (~265 m kuş uçuşu mesafe).
 - **Toplam Ağ Büyüklüğü:** `471` kenar (edge), `199` düğüm (junction), `3` trafik ışığı (`K1`, `K2`, `K3`), `13` izlenen giriş şeridi (`9` main, `4` side).
-- Her 3 kavşakta da standart 4 fazlı (90 sn çevrimli) sinyal yapısı bulunduğu için Faz 3'te eklenecek çoklu adaptif sinyal planları (`PLAN_LOW`, `PLAN_MEDIUM`, `PLAN_HIGH_MAIN`, `PLAN_HIGH_SIDE`) ile tam uyumludur.
+- Her 3 kavşakta da standart 4 fazlı (90 sn çevrimli) sinyal yapısı bulunduğu için çoklu adaptif sinyal planları (`PLAN_LOW`, `PLAN_MEDIUM`, `PLAN_HIGH_MAIN`, `PLAN_HIGH_SIDE`) ile uyumludur.
 
 ## 3. Kullanılan Araçlar ve Dönüşüm Parametreleri
 

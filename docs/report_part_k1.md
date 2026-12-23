@@ -1,4 +1,4 @@
-# Proje Raporu — Bölüm A: Yol Ağı, Senaryolar, Sinyal Kontrolü ve Trafik Analizi
+# Yol Ağı, Senaryolar, Sinyal Kontrolü ve Trafik Analizi
 
 **Proje:** Gerçek Zamanlı Büyük Veri Tabanlı Adaptif Trafik Sinyal Kontrol Sistemi
 
@@ -17,15 +17,15 @@ Bu çalışmanın temel motivasyonu, gerçek bir kentsel yol koridorunda çalı�
 ### 1.2. Mimari Katman Ayrımı ve Kapsam Sınırları
 Sistem tasarımında iki temel mühendislik ilkesi kesin olarak korunmuştur:
 
-- **Zorunlu katman ayrımı:** Spark Structured Streaming katmanı yalnızca olay zamanı (`sim_time`) tabanlı pencereleme ve kavşak bazlı metrik toplulaştırma (analiz) yapar. Spark içinde karar mantığı, eşik değerlendirmesi veya TraCI kontrol çağrısı yer almaz. Karar mantığı bağımsız bir karar servisi (`decision_service/`) içinde, sinyal planı uygulaması ise SUMO/TraCI köprüsü (`producer/`) içinde izole edilmiştir; servisler yalnızca ortak Kafka sözleşmeleri (`configs/topics.yaml`, `configs/schemas.json`) üzerinden haberleşir.
-- **Kapsam sınırları:** Proje gereksinimleri doğrultusunda makine öğrenmesi / pekiştirmeli öğrenme tabanlı yöntemler (ör. MADQN, QMIX, MAPPO) ve $\text{CO}_2$ emisyon modellemesi kapsam dışında bırakılmıştır. Sistem, deterministik, izlenebilir ve akademik olarak tekrarlanabilir **eşik tabanlı (hysteresis + ardışık pencere + cooldown)** kapalı çevrim kontrol yaklaşımına dayanır.
+- **Katman ayrımı:** Spark Structured Streaming katmanı yalnızca olay zamanı (`sim_time`) tabanlı pencereleme ve kavşak bazlı metrik toplulaştırma (analiz) yapar. Spark içinde karar mantığı, eşik değerlendirmesi veya TraCI kontrol çağrısı yer almaz. Karar mantığı bağımsız bir karar servisi (`decision_service/`) içinde, sinyal planı uygulaması ise SUMO/TraCI köprüsü (`producer/`) içinde izole edilmiştir; servisler yalnızca ortak Kafka sözleşmeleri (`configs/topics.yaml`, `configs/schemas.json`) üzerinden haberleşir.
+- **Kapsam sınırları:** Makine öğrenmesi / pekiştirmeli öğrenme tabanlı yöntemler (ör. MADQN, QMIX, MAPPO) ve $\text{CO}_2$ emisyon modellemesi çalışma kapsamı dışında bırakılmıştır. Sistem, deterministik, izlenebilir ve tekrarlanabilir **eşik tabanlı (hysteresis + ardışık pencere + cooldown)** kapalı çevrim kontrol yaklaşımına dayanır.
 
 ---
 
 ## 2. Çalışma Alanı, Konum ve K1–K3 Kavşak Yapısı
 
 ### 2.1. Seçilen Kentsel Koridor ve Harita Kaynağı
-Çalışma alanı olarak **Antalya / Alanya Merkez** bölgesinde doğu–batı ekseninde uzanan **25 Metrelik Yol — Şevket Tokuş Caddesi** ana arteri (batı devamında Yunus Emre Caddesi, doğu devamında Hasan Akçalıoğlu Caddesi) seçilmiştir. Bu koridorun seçilme gerekçeleri:
+Çalışma alanı olarak **Antalya / Alanya Merkez** bölgesinde doğu–batı ekseninde uzanan **25 Metrelik Yol (Şevket Tokuş Caddesi)** ana arteri (batı devamında Yunus Emre Caddesi, doğu devamında Hasan Akçalıoğlu Caddesi) seçilmiştir. Bu koridorun seçilme gerekçeleri:
 
 - Gerçek bir kentsel ana arter üzerinde birbirine doğrudan bağlı **3 ardışık sinyalize kavşak** içermesi,
 - Ana arter (`main`) ve dik kesen yan yollar (`side`) arasında belirgin geometrik ve işlevsel ayrım bulunması,
@@ -35,7 +35,7 @@ Harita verisi **OpenStreetMap API v0.6** (`https://api.openstreetmap.org/api/0.6
 
 | Parametre | Değer |
 |---|---|
-| Bölge / Ana Arter | Antalya / Alanya Merkez — 25 Metrelik Yol (Şevket Tokuş Caddesi) |
+| Bölge / Ana Arter | Antalya / Alanya Merkez, 25 Metrelik Yol (Şevket Tokuş Caddesi) |
 | Harita Kaynağı | OpenStreetMap (OSM) API v0.6 |
 | Ham OSM Sınır Kutusu (Bounding Box) | `min_lon=31.9880`, `min_lat=36.5410`, `max_lon=32.0120`, `max_lat=36.5520` |
 | SUMO Koridor Kırpma Sınırları | `31.9920, 36.5458, 32.0085, 36.5502` |
@@ -108,9 +108,9 @@ Tüm rota dosyaları (`sumo/scenarios/{SENARYO}_seed{SEED}.rou.xml`) ve yapılan
 Toplam deney matrisi: **3 senaryo (`S1`, `S2`, `S3`) × 2 kontrol modu (`fixed`, `adaptive`) × 3 tohum (`42`, `100`, `2026`) = 18 deney koşumu**.
 
 ### 4.2. Senaryo Parametreleri (Akış Oranları: araç/saat)
-- **S1 — Normal Trafik (Baz Senaryo):** 0–1200 sn boyunca ana arter ve yan yollarda dengeli, akıcı baz talep. Sabit zamanlı kontrolde tüm pencerelerde `high_enter = 12.0` eşiğinin altında kalır.
-- **S2 — Yüksek Yoğunluk (Ana Yön Talep Artışı):** Baz akış üzerine **250–850 sn** aralığında ana koridorun her iki yönünde (`main_WE_full: 720 araç/saat`, `main_EW_full: 780 araç/saat`) zirve talep uygulanır.
-- **S3 — Bozulma Senaryosu (Yan Yol Yoğunluğu + Şerit Kapanması):** **250–850 sn** aralığında K1, K2 ve K3 yan yollarından yoğun katılım uygulanır; buna ek olarak `sumo/scenarios/S3_disruption.add.xml` dosyasında tanımlı `<rerouter>` (`closingLaneReroute`) ile **300–800 sn** aralığında K2 doğu ana yaklaşımının sağ şeridi (`187029079#4_0`) tüm araçlara (`disallow="all"`) kapatılarak kapasite yarıya düşürülür.
+- **S1 (Normal Trafik, Baz Senaryo):** 0–1200 sn boyunca ana arter ve yan yollarda dengeli, akıcı baz talep. Sabit zamanlı kontrolde tüm pencerelerde `high_enter = 12.0` eşiğinin altında kalır.
+- **S2 (Yüksek Yoğunluk, Ana Yön Talep Artışı):** Baz akış üzerine **250–850 sn** aralığında ana koridorun her iki yönünde (`main_WE_full: 720 araç/saat`, `main_EW_full: 780 araç/saat`) zirve talep uygulanır.
+- **S3 (Bozulma Senaryosu, Yan Yol Yoğunluğu + Şerit Kapanması):** **250–850 sn** aralığında K1, K2 ve K3 yan yollarından yoğun katılım uygulanır; buna ek olarak `sumo/scenarios/S3_disruption.add.xml` dosyasında tanımlı `<rerouter>` (`closingLaneReroute`) ile **300–800 sn** aralığında K2 doğu ana yaklaşımının sağ şeridi (`187029079#4_0`) tüm araçlara (`disallow="all"`) kapatılarak kapasite yarıya düşürülür.
 
 | Rota / Yaklaşım | S1 (0–1200 sn) | S2 Baz (0–250 / 850–1200 sn) | S2 Zirve (250–850 sn) | S3 Baz (0–250 / 850–1200 sn) | S3 Bozulma (250–850 sn) |
 |---|---:|---:|---:|---:|---:|
@@ -217,7 +217,7 @@ Yön-duyarlı yüzde iyileşme formülleri (pozitif değer = adaptif kontrol leh
 
 Aşağıdaki tablolar, `experiments/results/summary.csv` dosyasındaki 18 deney koşumunun (`3 senaryo × 2 kontrol modu × 3 tohum`, `SYNC_MODE=true`, her koşum öncesi Spark/checkpoint sıfırlamalı) kesin sonuçlarından örneklem standart sapması ($n=3$) ile hesaplanmıştır. 18 koşumun tamamında **`0` teleport, `0` çarpışma** ve **`%99.17`** (`357 / 360` pencere) akış sürekliliği elde edilmiştir.
 
-#### S1 — Normal Trafik (Baz Senaryo, Adaptif Karar Sayısı: `2, 0, 2`)
+#### S1: Normal Trafik (Baz Senaryo, Adaptif Karar Sayısı: `2, 0, 2`)
 | Metrik | Sabit Zamanlı (Ort. ± Std) | Adaptif Kontrol (Ort. ± Std) | İyileşme (%) |
 |---|---:|---:|---:|
 | Ortalama bekleme süresi (sn) | `29.70 ± 0.99` | `29.72 ± 0.96` | `-0.07%` |
@@ -228,7 +228,7 @@ Aşağıdaki tablolar, `experiments/results/summary.csv` dosyasındaki 18 deney 
 | Ortalama hız (m/s) | `10.67 ± 0.16` | `10.67 ± 0.16` | `+0.01%` |
 | Ortalama duruş sayısı | `1.22 ± 0.04` | `1.25 ± 0.08` | `-1.91%` |
 
-#### S2 — Yüksek Yoğunluk (250–850 sn Ana Yön Talep Artışı, Adaptif Karar Sayısı: `9, 8, 11`)
+#### S2: Yüksek Yoğunluk (250–850 sn Ana Yön Talep Artışı, Adaptif Karar Sayısı: `9, 8, 11`)
 | Metrik | Sabit Zamanlı (Ort. ± Std) | Adaptif Kontrol (Ort. ± Std) | İyileşme (%) |
 |---|---:|---:|---:|
 | Ortalama bekleme süresi (sn) | `56.17 ± 5.20` | **`34.64 ± 2.09`** | **`+38.33%`** |
@@ -239,7 +239,7 @@ Aşağıdaki tablolar, `experiments/results/summary.csv` dosyasındaki 18 deney 
 | Ortalama hız (m/s) | `8.77 ± 0.30` | **`9.75 ± 0.27`** | **`+11.16%`** |
 | Ortalama duruş sayısı | `1.99 ± 0.17` | **`1.70 ± 0.15`** | **`+14.80%`** |
 
-#### S3 — Bozulma Senaryosu (250–850 sn Yan Yol Yoğunluğu + 300–800 sn K2 Şerit Kapanması, Adaptif Karar Sayısı: `11, 16, 10`)
+#### S3: Bozulma Senaryosu (250–850 sn Yan Yol Yoğunluğu + 300–800 sn K2 Şerit Kapanması, Adaptif Karar Sayısı: `11, 16, 10`)
 | Metrik | Sabit Zamanlı (Ort. ± Std) | Adaptif Kontrol (Ort. ± Std) | İyileşme (%) |
 |---|---:|---:|---:|
 | Ortalama bekleme süresi (sn) | `31.19 ± 2.35` | `31.93 ± 3.20` | `-2.36%` |
@@ -251,6 +251,6 @@ Aşağıdaki tablolar, `experiments/results/summary.csv` dosyasındaki 18 deney 
 | Ortalama duruş sayısı | `1.25 ± 0.09` | `1.47 ± 0.10` | `-17.39%` |
 
 ### 7.3. Trafik Bulgularının Değerlendirilmesi
-- **S1 — Baz Performansın Korunması:** Dengeli ve düşük trafik talebi altında ardışık 3 pencere ve hysteresis kuralları sayesinde sistem gereksiz plan değişiminden kaçınmış, 1200 sn boyunca tohum başına yalnızca `2, 0, 2` karar üretmiştir. Ortalama bekleme süresi (`-0.07%`), ortalama seyahat süresi (`-0.12%`), ortalama hız (`+0.01%`) ve ortalama kuyruk (`+0.39%`) neredeyse sabit zamanlı baz hat ile özdeş kalmıştır. `seed=2026` koşumundaki kısa süreli anlık bir yoğunluk pikinde plan geçişinin gecikmesi nedeniyle maksimum kuyruk `10.19 → 11.76` araç (`-15.46%`) olarak kaydedilmiş, ancak genel akış ve ortalama bekleme etkilenmemiştir.
-- **S2 — Ana Koridor Zirvesinde Belirgin İyileşme:** 250–850 sn aralığındaki yoğun ana arter talebinde adaptif kontrol her üç tohumda (`9, 8, 11` karar) `PLAN_HIGH_MAIN` planını zamanında devreye alarak **7 trafik metriğinin tamamında** iyileşme sağlamıştır. Ortalama bekleme süresi **`%38.33`** (`56.17 → 34.64 sn`), ortalama kuyruk **`%31.94`** (`5.43 → 3.70 araç`, ana yön ortalaması `5.12 → 3.33 araç`), ortalama duruş sayısı **`%14.80`**, ortalama seyahat süresi **`%12.86`** azalmış; ortalama hız **`%11.16`** artmıştır. Ayrıca bekleme süresindeki standart sapmanın `5.20 sn`'den `2.09 sn`'ye inmesi, adaptif kontrolün farklı rastgele trafik profillerinde daha kararlı sonuç verdiğini göstermektedir.
-- **S3 — Karmaşık Bozulma ve Çift Yönlü Yük Altında Ödünleşim:** Yan yollardan yoğun katılım (250–850 sn) ile K2 doğu yaklaşımındaki şerit kapanmasının (300–800 sn) çakıştığı bu senaryoda adaptif kontrol (`11, 16, 10` karar) toplam ortalama kuyruğu **`%4.59`** (`4.35 → 4.15 araç`), ana yön ortalama kuyruğunu `2.65 → 2.14 araç` azaltmış ve koridordan geçen araç akışını (throughput) **`%1.05`** (`1433 → 1448 araç/saat`) artırmıştır. Öte yandan, iki yönün aynı anda dar boğaza girdiği aralıklarda 3 ardışık pencere onay süresi, 40 sn cooldown ve sabit eşik geçişleri nedeniyle yan yol kuyruğu (`1.71 → 2.02 araç`), ortalama bekleme süresi (`-2.36%`) ve duruş sayısı (`-17.39%`) hafif artış göstermiştir. Bu bulgu, tek yönlü baskın zirvelerde (`S2`) son derece etkili olan kural tabanlı kontrolün, eşzamanlı iki yönlü doygunluk + fiziksel şerit daralması (`S3`) altında yönler arası doğal bir bekleme-kuyruk ödünleşimi (*trade-off*) sergilediğini ortaya koymaktadır.
+- **S1 (Baz Performansın Korunması):** Dengeli ve düşük trafik talebi altında ardışık 3 pencere ve hysteresis kuralları sayesinde sistem gereksiz plan değişiminden kaçınmış, 1200 sn boyunca tohum başına yalnızca `2, 0, 2` karar üretmiştir. Ortalama bekleme süresi (`-0.07%`), ortalama seyahat süresi (`-0.12%`), ortalama hız (`+0.01%`) ve ortalama kuyruk (`+0.39%`) neredeyse sabit zamanlı baz hat ile özdeş kalmıştır. `seed=2026` koşumundaki kısa süreli anlık bir yoğunluk pikinde plan geçişinin gecikmesi nedeniyle maksimum kuyruk `10.19 → 11.76` araç (`-15.46%`) olarak kaydedilmiş, ancak genel akış ve ortalama bekleme etkilenmemiştir.
+- **S2 (Ana Koridor Zirvesinde İyileşme):** 250–850 sn aralığındaki yoğun ana arter talebinde adaptif kontrol her üç tohumda (`9, 8, 11` karar) `PLAN_HIGH_MAIN` planını zamanında devreye alarak **7 trafik metriğinin tamamında** iyileşme sağlamıştır. Ortalama bekleme süresi **`%38.33`** (`56.17 → 34.64 sn`), ortalama kuyruk **`%31.94`** (`5.43 → 3.70 araç`, ana yön ortalaması `5.12 → 3.33 araç`), ortalama duruş sayısı **`%14.80`**, ortalama seyahat süresi **`%12.86`** azalmış; ortalama hız **`%11.16`** artmıştır. Ayrıca bekleme süresindeki standart sapmanın `5.20 sn`'den `2.09 sn`'ye inmesi, adaptif kontrolün farklı rastgele trafik profillerinde daha kararlı sonuç verdiğini göstermektedir.
+- **S3 (Bozulma ve Çift Yönlü Yük Altında Ödünleşim):** Yan yollardan yoğun katılım (250–850 sn) ile K2 doğu yaklaşımındaki şerit kapanmasının (300–800 sn) çakıştığı bu senaryoda adaptif kontrol (`11, 16, 10` karar) toplam ortalama kuyruğu **`%4.59`** (`4.35 → 4.15 araç`), ana yön ortalama kuyruğunu `2.65 → 2.14 araç` azaltmış ve koridordan geçen araç akışını (throughput) **`%1.05`** (`1433 → 1448 araç/saat`) artırmıştır. Öte yandan, iki yönün aynı anda dar boğaza girdiği aralıklarda 3 ardışık pencere onay süresi, 40 sn cooldown ve sabit eşik geçişleri nedeniyle yan yol kuyruğu (`1.71 → 2.02 araç`), ortalama bekleme süresi (`-2.36%`) ve duruş sayısı (`-17.39%`) hafif artış göstermiştir. Bu bulgu, tek yönlü baskın zirvelerde (`S2`) yüksek iyileşme sağlayan kural tabanlı kontrolün, eşzamanlı iki yönlü doygunluk ve fiziksel şerit daralması (`S3`) altında yönler arası doğal bir bekleme-kuyruk ödünleşimi (*trade-off*) sergilediğini ortaya koymaktadır.

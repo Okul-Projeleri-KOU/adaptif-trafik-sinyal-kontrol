@@ -151,7 +151,7 @@ class ThresholdDecisionEngine:
         candidate_level = self.classify_candidate_level(state.current_level, metric)
         in_cooldown = self._is_in_cooldown(state, sim_time)
 
-        # 1. Seviye degisimi (yukari veya asagi)
+        # Seviye degisimi kontrolu (yukari veya asagi)
         if candidate_level != state.current_level:
             state.pending_direction = None
             state.pending_direction_count = 0
@@ -185,11 +185,11 @@ class ThresholdDecisionEngine:
             reason = f"{required}_consecutive_windows_{direction_tag}"
             return self._build_command(metric, candidate_level, prev_plan, target_plan, reason)
 
-        # 2. Seviye ayni kaldi — seviye sayacini sifirla
+        # Seviye degismediyse sayaci sifirla
         state.pending_level = None
         state.pending_count = 0
 
-        # 3. Zaten HIGH seviyesindeyken baskin yon degisimi (PLAN_HIGH_MAIN <-> PLAN_HIGH_SIDE)
+        # HIGH seviyesinde baskin yon degisimi kontrolu (PLAN_HIGH_MAIN <-> PLAN_HIGH_SIDE)
         if state.current_level == "HIGH":
             dom_dir = "main" if main_q >= side_q else "side"
             desired_plan = (

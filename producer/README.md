@@ -8,10 +8,10 @@ Bu modül, seçilen SUMO trafik senaryosunu (`S1`, `S2`, `S3`) ve tohumu (`42`, 
 
 ## Dosya Yapısı
 
-- `traci_producer.py` — Ana TraCI adım döngüsü, Kafka raw yayıncısı, adaptive/SYNC_MODE kontrol döngüsü
-- `command_applier.py` — `traffic.control.commands` tüketicisi, TraCI `setProgram()` uygulayıcı ve `traffic.control.decisions` yayıncısı
-- `schema_validator.py` — `traffic.raw.junction`, `traffic.control.commands` ve `traffic.control.decisions` şema doğrulayıcı
-- `test_producer.py` — Şema, ortam değişkeni önceliği, `SYNC_MODE`, `run_id` izolasyonu ve gerçek SUMO kapalı çevrim testleri
+- `traci_producer.py`: Ana TraCI adım döngüsü, Kafka raw yayıncısı, adaptive/SYNC_MODE kontrol döngüsü
+- `command_applier.py`: `traffic.control.commands` tüketicisi, TraCI `setProgram()` uygulayıcı ve `traffic.control.decisions` yayıncısı
+- `schema_validator.py`: `traffic.raw.junction`, `traffic.control.commands` ve `traffic.control.decisions` şema doğrulayıcı
+- `test_producer.py`: Şema, ortam değişkeni önceliği, `SYNC_MODE`, `run_id` izolasyonu ve gerçek SUMO kapalı çevrim testleri
 
 ## Bağımlılıklar
 
@@ -26,7 +26,7 @@ Bu modül, seçilen SUMO trafik senaryosunu (`S1`, `S2`, `S3`) ve tohumu (`42`, 
 .venv/bin/python producer/traci_producer.py --scenario S1 --seed 42 --mode fixed --max-steps 1200 --dry-run
 ```
 
-### 2. Canlı Docker Kafka — Sabit Zamanlı (`fixed`)
+### 2. Canlı Docker Kafka: Sabit Zamanlı (`fixed`)
 ```bash
 .venv/bin/python producer/traci_producer.py \
   --scenario S2 \
@@ -36,7 +36,7 @@ Bu modül, seçilen SUMO trafik senaryosunu (`S1`, `S2`, `S3`) ve tohumu (`42`, 
   --max-steps 1200
 ```
 
-### 3. Canlı Docker Kafka — Adaptif Kapalı Çevrim (`adaptive` + `SYNC_MODE`)
+### 3. Canlı Docker Kafka: Adaptif Kapalı Çevrim (`adaptive` + `SYNC_MODE`)
 ```bash
 .venv/bin/python producer/traci_producer.py \
   --scenario S2 \
