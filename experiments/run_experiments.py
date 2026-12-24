@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """18 deney kosucusu (3 senaryo x 2 kontrol modu x 3 seed).
 
-Her kosum oncesi v3.0 watermark kurali geregi Spark konteyneri yeni TARGET_RUN_ID ile
-sifirdan (--force-recreate, --reset-checkpoint) baslatilir ve healthy olana dek beklenir.
-Ardindan producer SYNC_MODE=true ve SAVE_SUMO_OUTPUTS=true ile calistirilir,
-uretilen tripinfo/summary/queue XML dosyalari ayristirilarak:
+Her kosum oncesi Spark konteyneri yeni TARGET_RUN_ID ile sifirdan (--force-recreate,
+--reset-checkpoint) baslatilir ve healthy olana dek beklenir. Ardindan producer
+SYNC_MODE=true ve SAVE_SUMO_OUTPUTS=true ile calistirilir, uretilen
+tripinfo/summary/queue XML dosyalari ayristirilarak:
   1) experiments/results/summary.csv dosyasina (her kosum sonunda artimli),
   2) ClickHouse traffic.experiment_summary tablosuna
 yazilir.
@@ -43,7 +43,7 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from experiments.sumo_xml_parser import (  # noqa: E402
+from experiments.sumo_xml_parser import (
     DEFAULT_LANE_MAP,
     parse_run_outputs,
     to_clickhouse_row,
@@ -361,11 +361,11 @@ def ensure_core_stack(build: bool, ch_client: ClickHouseHTTPClient | None) -> No
 
 
 def reset_spark_and_decision(run_id: str, spark_timeout_s: int) -> None:
-    """v3.0 watermark kurali: her kosum oncesi Spark yeniden olusturulur (checkpoint sifir) ve decision_service yenilenir."""
+    """Her kosum oncesi Spark konteynerini yeni checkpoint ile baslatir ve decision_service'i yeniler."""
     env = os.environ.copy()
     env["TARGET_RUN_ID"] = run_id
 
-    print(f"    [v3.0] Spark yeniden baslatiliyor (TARGET_RUN_ID={run_id}, --reset-checkpoint)...", flush=True)
+    print(f"    [spark] yeniden baslatiliyor (TARGET_RUN_ID={run_id}, --reset-checkpoint)...", flush=True)
     res = run_cmd(["docker", "compose", "up", "-d", "--force-recreate", "--no-deps", "spark"], env=env)
     if res.returncode != 0:
         raise RuntimeError(f"Spark yeniden baslatilamadi (run_id={run_id})")

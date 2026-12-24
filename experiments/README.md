@@ -1,4 +1,4 @@
-# Deney Kosucusu ve SUMO XML Ayristirici (Faz 5.1)
+# Deney Kosucusu ve SUMO XML Ayristirici
 
 Bu klasor, `3 senaryo (S1, S2, S3) x 2 kontrol modu (fixed, adaptive) x 3 seed (42, 100, 2026) = 18`
 deney kosumunu otomatik yurutmek, SUMO XML ciktilarini ayristirmak ve sonuclari hem
@@ -7,9 +7,9 @@ yazmak icin kullanilir.
 
 ## Dosyalar
 
-- `sumo_xml_parser.py` — `.tripinfo.xml`, `.queue.xml` ve `.summary.xml` dosyalarini `sumo/network/lane_map.json` eslemesiyle ayristirir.
-- `run_experiments.py` — 18 kosumu sirayla yurutur. Her kosum oncesi v3.0 kurali geregi `spark` konteynerini yeni `TARGET_RUN_ID` ile `--force-recreate` (`--reset-checkpoint`) olarak sifirdan baslatir, `healthy` olmasini bekler, `producer` servisini `SYNC_MODE=true` ve `SAVE_SUMO_OUTPUTS=true` ile calistirir.
-- `test_xml_parser.py` — Ayristirici ve CSV yardimcilarinin birim testleri.
+- `sumo_xml_parser.py`: `.tripinfo.xml`, `.queue.xml` ve `.summary.xml` dosyalarini `sumo/network/lane_map.json` eslemesiyle ayristirir.
+- `run_experiments.py`: 18 kosumu sirayla yurutur. Her kosum oncesi `spark` konteynerini yeni `TARGET_RUN_ID` ile `--force-recreate` (`--reset-checkpoint`) olarak sifirdan baslatir, `healthy` olmasini bekler, `producer` servisini `SYNC_MODE=true` ve `SAVE_SUMO_OUTPUTS=true` ile calistirir.
+- `test_xml_parser.py`: Ayristirici ve CSV yardimcilarinin birim testleri.
 
 Ek Python paketi gerektirmez (yalnizca standart kutuphane + Docker Compose).
 

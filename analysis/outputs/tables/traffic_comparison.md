@@ -49,10 +49,10 @@ Yön-duyarlı `% iyileşme`: düşük olması iyi metriklerde `((Sabit − Adapt
 | İşlenen Kayıt Hızı (Sabit / Adaptif) | 231.9 / 51.5 kayıt/sn | Adaptif modda `SYNC_MODE=true` pencere beklemesi dahildir |
 | Toplam Adaptif Plan Değişikliği | 69 karar | 9 adaptif koşum toplamı |
 | Uçtan Uca Gecikme (Ort. / p50 / p95 / Maks.) | 4163.0 / 4218.0 / 4786.0 / 5271 ms | `applied_ts_ms − max_event_ts_ms` |
-| ↳ Spark + Pencere Kapanma (Watermark 5 sn) | 4037.0 ms | `spark_ts_ms − max_event_ts_ms` |
-| ↳ Karar Servisi | 40.1 ms | `decision_ts_ms − spark_ts_ms` |
-| ↳ TraCI Uygulama | 85.9 ms | `applied_ts_ms − decision_ts_ms` |
-| ↳ Pencere Sonrası Aktif Kontrol (Karar + TraCI) | **126.0 ms** | Watermark hariç gerçek zamanlı tepki süresi |
+| - Spark + Pencere Kapanma (Watermark 5 sn) | 4037.0 ms | `spark_ts_ms - max_event_ts_ms` |
+| - Karar Servisi | 40.1 ms | `decision_ts_ms - spark_ts_ms` |
+| - TraCI Uygulama | 85.9 ms | `applied_ts_ms - decision_ts_ms` |
+| - Pencere Sonrası Aktif Kontrol (Karar + TraCI) | **126.0 ms** | Watermark hariç gerçek zamanlı tepki süresi |
 
 ### Pencere Kapanma Gecikmesi (Tüm Pencereler — Watermark Dahil)
 
