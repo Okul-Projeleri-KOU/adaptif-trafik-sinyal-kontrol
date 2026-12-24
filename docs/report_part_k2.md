@@ -56,13 +56,13 @@ Geleneksel Zookeeper ek bellek maliyetini ortadan kaldırmak için Kafka **KRaft
 
 Tek seferlik çalışan `kafka-init` servisi (`128m`), `kafka` sağlıklı (`healthy`) duruma geçtikten hemen sonra `infra/kafka/create-topics.sh` betiğiyle 4 topic'i (`--if-not-exists`, 3 partition, replication factor 1) otomatik oluşturup sonlanır.
 
-### 9.2. Spark Structured Streaming: `sim_time` Pencereleme ve v3.0 Watermark Sıfırlama
+### 9.2. Spark Structured Streaming: `sim_time` Pencereleme ve Watermark Sıfırlama
 `spark_streaming/` katmanı (`apache/spark:3.5.3-python3`, `--driver-memory 1g`, `shuffle.partitions=3`) ham şerit akışını duvar saati yerine **SUMO simülasyon zamanı (`sim_time`)** üzerinden UTC olay zamanına dönüştürerek işler:
 
 - **Pencere ve Watermark:** `10 sn` tumbling pencere, `5 sn` watermark, `1 sn` micro-batch trigger (`outputMode="append"`).
 - **Yaklaşım bazlı toplulaştırma:** Her `(run_id, junction_id, pencere)` için `lane_map.json`'daki şerit sayıları kullanılarak saniye başına ortalama `main_queue_sum`, `side_queue_sum`, `total_queue`, `max_lane_queue`, `avg_waiting_s`, `avg_speed_mps`, `avg_occupancy_pct`, `record_count` ve `max_event_ts_ms` tek satırda üretilir.
 - **Hafif çift yazıcı (`foreachBatch`):** Ağır JDBC sürücü JAR'ları yerine `DualBatchWriter` içinde önce `confluent-kafka` ile `traffic.metrics.windowed` topic'ine, ardından `clickhouse-connect` (HTTP `8123`) ile doğrudan `traffic.junction_metrics` tablosuna yazılır.
-- **v3.0 Watermark Sıfırlama Kuralı:** Ardışık deney koşumlarının her birinde `sim_time` yeniden `0`'dan başlar. Spark checkpoint korunursa önceki koşumdan kalan watermark (ör. `1195 sn`) geriye gitmeyeceği için yeni koşumun tüm olayları "geç veri" sayılıp düşürülür. Bu riski tamamen ortadan kaldırmak için iki katmanlı güvence uygulanmıştır:
+- **Ardışık Koşumlarda Watermark ve Checkpoint Sıfırlama:** Ardışık deney koşumlarının her birinde `sim_time` yeniden `0`'dan başlar. Spark checkpoint korunursa önceki koşumdan kalan watermark (ör. `1195 sn`) geriye gitmeyeceği için yeni koşumun tüm olayları "geç veri" sayılıp düşürülür. Bu riski tamamen ortadan kaldırmak için iki katmanlı güvence uygulanmıştır:
   1. Her deney koşumu öncesinde `spark` konteyneri `--force-recreate` ile temiz checkpoint dizini ve `--reset-checkpoint` bayrağıyla yeniden başlatılır.
   2. Koşumun `run_id` değeri `TARGET_RUN_ID` ortam değişkeni olarak Spark'a verilir; yalnızca aktif koşumun olayları işlenir.
 
@@ -142,7 +142,7 @@ Bölüm A Bölüm 3.2'de listelenen simülasyon ve çekirdek servis sürümlerin
 Adil ve tekrarlanabilir deneysel değerlendirme için `experiments/run_experiments.py` betiği `3 senaryo (S1, S2, S3) × 2 kontrol modu (fixed, adaptive) × 3 tohum (42, 100, 2026) = 18` koşumu sırayla ve tam otomatik yürütmüştür:
 
 1. **Çekirdek kontrol:** `kafka`, `kafka-init`, `clickhouse`, `decision_service`, `decision_sink`, `grafana` servislerinin sağlıklı olduğu doğrulanır.
-2. **İzolasyon ve v3.0 Spark sıfırlama:** Her koşum (`run_id = {SENARYO}_{MOD}_seed{SEED}`) öncesinde aynı `run_id`'ye ait olası eski ClickHouse satırları temizlenir, `spark` konteyneri yeni `TARGET_RUN_ID` ile `--force-recreate` (`--reset-checkpoint`) başlatılır, `decision_service` bellek içi durumu sıfırlanır ve `spark` `healthy` olana dek beklenir.
+2. **İzolasyon ve Spark sıfırlama:** Her koşum (`run_id = {SENARYO}_{MOD}_seed{SEED}`) öncesinde aynı `run_id`'ye ait olası eski ClickHouse satırları temizlenir, `spark` konteyneri yeni `TARGET_RUN_ID` ile `--force-recreate` (`--reset-checkpoint`) başlatılır, `decision_service` bellek içi durumu sıfırlanır ve `spark` `healthy` olana dek beklenir.
 3. **Koşum yürütme:** `producer` konteyneri `SIM_DURATION_S=1200`, `SIM_STEP_DELAY_MS=50`, `SYNC_MODE=true` ve `SAVE_SUMO_OUTPUTS=true` ile çalıştırılır. Koşum bitiminde Spark'ın son 1 sn micro-batch'ini ve `decision_sink`'in son paketini ClickHouse'a yazması için `6 sn` boşaltma beklemesi uygulanır.
 4. **SUMO XML ayrıştırma ve kayıt (`experiments/sumo_xml_parser.py`):**
    - `.tripinfo.xml`: tamamlanan araç sayısı, ortalama bekleme (`waitingTime`), ortalama seyahat (`duration`), throughput (`tamamlanan × 3`), ortalama hız (`routeLength / duration`) ve ortalama duruş (`waitingCount`).
@@ -165,12 +165,12 @@ ClickHouse `traffic.system_latency` ve `traffic.junction_metrics` tablolarından
 |---|---:|---|
 | Toplam Koşum / Toplam Adaptif Karar | `18` koşum / `69` karar | `0` teleport, `0` çarpışma |
 | Uçtan Uca Gecikme — Ort. / p50 / p95 / Maks. | `4163.0` / `4218.0` / `4786.0` / `5271` ms | `applied_ts_ms − max_event_ts_ms` |
-| ↳ Spark + Pencere Kapanma (5 sn Watermark dahil) | `4037.0 ms` (%97.0) | `spark_ts_ms − max_event_ts_ms` |
-| ↳ Karar Servisi (`decision_service`) | `40.1 ms` (%1.0) | `decision_ts_ms − spark_ts_ms` |
-| ↳ TraCI Uygulama (`command_applier` + `setProgram`) | `85.9 ms` (%2.1) | `applied_ts_ms − decision_ts_ms` |
-| ↳ **Pencere Sonrası Aktif Kontrol (Karar + TraCI)** | **`126.0 ms` (%3.0)** | Watermark beklemesi hariç gerçek zamanlı tepki süresi |
+| - Spark + Pencere Kapanma (5 sn Watermark dahil) | `4037.0 ms` (%97.0) | `spark_ts_ms - max_event_ts_ms` |
+| - Karar Servisi (`decision_service`) | `40.1 ms` (%1.0) | `decision_ts_ms - spark_ts_ms` |
+| - TraCI Uygulama (`command_applier` + `setProgram`) | `85.9 ms` (%2.1) | `applied_ts_ms - decision_ts_ms` |
+| - **Pencere Sonrası Aktif Kontrol (Karar + TraCI)** | **`126.0 ms` (%3.0)** | Watermark beklemesi hariç gerçek zamanlı tepki süresi |
 
-Pencere kapanma gecikmesi (yalnızca karar üreten pencereler değil, ClickHouse'a yazılan **6426 pencerenin tamamı** üzerinden) v3.0 raporlama kuralı gereği ayrı satır olarak sunulmaktadır:
+Pencere kapanma gecikmesi (yalnızca karar üreten pencereler değil, ClickHouse'a yazılan **6426 pencerenin tamamı** üzerinden) ayrı bir tablo olarak aşağıda sunulmaktadır:
 
 | Kontrol Modu | Toplam Pencere | Ort. Kapanma (ms) | p50 (ms) | p95 (ms) | Maks. (ms) | Teknik Açıklama |
 |---|---:|---:|---:|---:|---:|---|

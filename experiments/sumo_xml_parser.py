@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """SUMO XML ciktilarini (tripinfo, summary, queue) deney metriklerine ayristirir.
 
-Plan Bolum 7 metrikleri ve ClickHouse traffic.experiment_summary tablosuyla birebir uyumludur:
+ClickHouse traffic.experiment_summary tablosuyla uyumlu metrikler:
   - avg_waiting_s      : tripinfo waitingTime ortalamasi (sn)
   - avg_queue          : izlenen K1-K3 giris seritlerinden kavsak basina ort. kuyruk (arac, 7.0 m/arac)
   - max_queue          : izlenen K1-K3 giris seritlerinden kavsak basina maks. kuyruk (arac)

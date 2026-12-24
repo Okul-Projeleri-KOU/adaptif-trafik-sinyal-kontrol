@@ -12,12 +12,12 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from experiments.run_experiments import (  # noqa: E402
+from experiments.run_experiments import (
     build_matrix,
     load_existing_csv,
     save_summary_csv,
 )
-from experiments.sumo_xml_parser import (  # noqa: E402
+from experiments.sumo_xml_parser import (
     CLICKHOUSE_SUMMARY_COLUMNS,
     DEFAULT_LANE_MAP,
     load_lane_lookup,
