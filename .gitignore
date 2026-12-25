@@ -8,12 +8,18 @@ __pycache__/
 
 # docker volume verileri / checkpoint
 data/
+volumes/
 checkpoints/
+spark-checkpoints/
 
 # ham sumo ciktilari
 *.osm
 *.osm.xml
+sumo/outputs/
 experiments/results/raw/
 **/tripinfo*.xml
 **/summary*.xml
 **/queue*.xml
+*.tripinfo.xml
+*.summary.xml
+*.queue.xml

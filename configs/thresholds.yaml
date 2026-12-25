@@ -1,0 +1,31 @@
+window:
+  size_sim_s: 10
+  watermark_sim_s: 5
+  consecutive_windows_up: 3
+  consecutive_windows_down: 2
+
+control:
+  cooldown_sim_s: 40
+  sync_mode: true
+  command_wait_ms: 2000
+
+thresholds:
+  high_enter:
+    queue_sum: 12.0
+    occupancy_pct: 65.0
+    max_speed_mps: 5.0
+  high_exit:
+    queue_sum: 7.0
+    occupancy_pct: 45.0
+  medium_enter:
+    queue_sum: 6.0
+    occupancy_pct: 35.0
+  medium_exit:
+    queue_sum: 3.0
+    occupancy_pct: 20.0
+
+plans:
+  low: PLAN_LOW
+  medium: PLAN_MEDIUM
+  high_main: PLAN_HIGH_MAIN
+  high_side: PLAN_HIGH_SIDE

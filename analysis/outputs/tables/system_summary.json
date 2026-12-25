@@ -1,0 +1,34 @@
+{
+  "total_runs": 18,
+  "continuity_min_pct": 99.17,
+  "continuity_avg_pct": 99.17,
+  "fixed_rec_per_s": 231.9,
+  "adaptive_rec_per_s": 51.5,
+  "decision_count": 69,
+  "e2e_avg_ms": 4163.0,
+  "e2e_p50_ms": 4218.0,
+  "e2e_p95_ms": 4786.0,
+  "e2e_max_ms": 5271,
+  "spark_avg_ms": 4037.0,
+  "decision_avg_ms": 40.1,
+  "traci_avg_ms": 85.9,
+  "post_window_control_ms": 126.0,
+  "window_close_by_mode": [
+    {
+      "control_mode": "adaptive",
+      "window_count": 3213,
+      "wc_avg_ms": 4055.8,
+      "wc_p50_ms": 4071,
+      "wc_p95_ms": 4444,
+      "wc_max_ms": 4944
+    },
+    {
+      "control_mode": "fixed",
+      "window_count": 3213,
+      "wc_avg_ms": 2059.3,
+      "wc_p50_ms": 2066,
+      "wc_p95_ms": 2512,
+      "wc_max_ms": 3014
+    }
+  ]
+}

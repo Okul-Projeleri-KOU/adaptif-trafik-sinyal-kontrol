@@ -1,0 +1,54 @@
+% Gereken paketler: \usepackage[utf8]{inputenc}, \usepackage[T1]{fontenc}, \usepackage{booktabs}
+
+\begin{table}[htbp]
+\centering
+\caption{Senaryo Bazlı Sabit Zamanlı ve Adaptif Kontrol Karşılaştırması (Ort. $\pm$ Std, $n=3$ seed)}
+\label{tab:traffic_comparison}
+\begin{tabular}{llrrr}
+\toprule
+Senaryo & Metrik (Birim) & Sabit Zamanlı & Adaptif & İyileşme (\%) \\
+\midrule
+S1 & Ort. Bekleme Süresi (sn) & 29.70 $\pm$ 0.99 & 29.72 $\pm$ 0.96 & -0.07\% \\
+ & Ort. Kuyruk Uzunluğu (araç) & 1.63 $\pm$ 0.08 & 1.62 $\pm$ 0.07 & +0.39\% \\
+ & Maks. Kuyruk Uzunluğu (araç) & 10.19 $\pm$ 1.25 & 11.76 $\pm$ 3.98 & -15.46\% \\
+ & Ort. Seyahat Süresi (sn) & 128.68 $\pm$ 2.16 & 128.84 $\pm$ 2.17 & -0.12\% \\
+ & Throughput (araç/sa) & 577.0 $\pm$ 45.5 & 578.0 $\pm$ 45.8 & +0.17\% \\
+ & Ort. Hız (m/sn) & 10.67 $\pm$ 0.16 & 10.67 $\pm$ 0.16 & +0.01\% \\
+ & Ort. Duruş Sayısı (duruş) & 1.22 $\pm$ 0.04 & 1.25 $\pm$ 0.08 & -1.91\% \\
+\midrule
+S2 & Ort. Bekleme Süresi (sn) & 56.17 $\pm$ 5.20 & 34.64 $\pm$ 2.09 & \textbf{+38.33\%} \\
+ & Ort. Kuyruk Uzunluğu (araç) & 5.43 $\pm$ 0.33 & 3.70 $\pm$ 0.28 & \textbf{+31.94\%} \\
+ & Maks. Kuyruk Uzunluğu (araç) & 29.35 $\pm$ 0.30 & 27.50 $\pm$ 2.74 & \textbf{+6.31\%} \\
+ & Ort. Seyahat Süresi (sn) & 183.71 $\pm$ 9.76 & 160.08 $\pm$ 6.79 & \textbf{+12.86\%} \\
+ & Throughput (araç/sa) & 1144.0 $\pm$ 44.9 & 1153.0 $\pm$ 51.7 & +0.79\% \\
+ & Ort. Hız (m/sn) & 8.77 $\pm$ 0.30 & 9.75 $\pm$ 0.27 & \textbf{+11.16\%} \\
+ & Ort. Duruş Sayısı (duruş) & 1.99 $\pm$ 0.17 & 1.70 $\pm$ 0.15 & \textbf{+14.80\%} \\
+\midrule
+S3 & Ort. Bekleme Süresi (sn) & 31.19 $\pm$ 2.35 & 31.93 $\pm$ 3.20 & -2.36\% \\
+ & Ort. Kuyruk Uzunluğu (araç) & 4.35 $\pm$ 0.50 & 4.15 $\pm$ 0.44 & +4.59\% \\
+ & Maks. Kuyruk Uzunluğu (araç) & 21.72 $\pm$ 1.14 & 23.53 $\pm$ 1.21 & -8.35\% \\
+ & Ort. Seyahat Süresi (sn) & 124.96 $\pm$ 3.34 & 127.81 $\pm$ 5.38 & -2.28\% \\
+ & Throughput (araç/sa) & 1433.0 $\pm$ 57.7 & 1448.0 $\pm$ 66.1 & +1.05\% \\
+ & Ort. Hız (m/sn) & 9.49 $\pm$ 0.32 & 9.29 $\pm$ 0.37 & -2.10\% \\
+ & Ort. Duruş Sayısı (duruş) & 1.25 $\pm$ 0.09 & 1.47 $\pm$ 0.10 & -17.39\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Sistem Performansı ve Uçtan Uca Gecikme Kırılımı (69 Adaptif Karar, 18 Koşum)}
+\label{tab:system_latency}
+\begin{tabular}{lr}
+\toprule
+Sistem Metriği & Değer \\
+\midrule
+Akış Sürekliliği (18 koşum) & \%99.17 \\
+E2E Gecikme Ort. / p50 / p95 / Maks. (ms) & 4163.0 / 4218.0 / 4786.0 / 5271 \\
+Spark + Pencere Kapanma / Watermark (ms) & 4037.0 \\
+Karar Servisi (ms) & 40.1 \\
+TraCI Uygulama (ms) & 85.9 \\
+Pencere Sonrası Aktif Kontrol (Karar + TraCI, ms) & \textbf{126.0} \\
+\bottomrule
+\end{tabular}
+\end{table}

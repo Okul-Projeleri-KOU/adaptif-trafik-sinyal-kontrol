@@ -1,0 +1,13 @@
+.git
+.env
+.venv
+**/__pycache__
+*.pdf
+*.md
+!**/README.md
+data
+volumes
+checkpoints
+spark-checkpoints
+sumo/outputs
+experiments/results

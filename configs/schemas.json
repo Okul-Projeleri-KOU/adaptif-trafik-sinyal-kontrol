@@ -1,0 +1,79 @@
+{
+  "traffic.raw.junction": {
+    "key": "junction_id",
+    "fields": {
+      "run_id": "string",
+      "scenario": "string",
+      "control_mode": "string",
+      "seed": "integer",
+      "sim_time": "number",
+      "event_ts_ms": "integer",
+      "junction_id": "string",
+      "lane_id": "string",
+      "approach": "string",
+      "queue_length": "integer",
+      "waiting_time_s": "number",
+      "mean_speed_mps": "number",
+      "occupancy_pct": "number",
+      "vehicle_count": "integer",
+      "active_plan": "string"
+    }
+  },
+  "traffic.metrics.windowed": {
+    "key": "junction_id",
+    "fields": {
+      "run_id": "string",
+      "scenario": "string",
+      "control_mode": "string",
+      "seed": "integer",
+      "junction_id": "string",
+      "window_start_sim_s": "number",
+      "window_end_sim_s": "number",
+      "max_event_ts_ms": "integer",
+      "spark_ts_ms": "integer",
+      "record_count": "integer",
+      "total_queue": "number",
+      "main_queue_sum": "number",
+      "side_queue_sum": "number",
+      "max_lane_queue": "number",
+      "avg_waiting_s": "number",
+      "avg_speed_mps": "number",
+      "avg_occupancy_pct": "number"
+    }
+  },
+  "traffic.control.commands": {
+    "key": "junction_id",
+    "fields": {
+      "run_id": "string",
+      "junction_id": "string",
+      "sim_time_trigger": "number",
+      "density_level": "string",
+      "prev_plan": "string",
+      "target_plan": "string",
+      "reason": "string",
+      "max_event_ts_ms": "integer",
+      "spark_ts_ms": "integer",
+      "decision_ts_ms": "integer"
+    }
+  },
+  "traffic.control.decisions": {
+    "key": "junction_id",
+    "fields": {
+      "run_id": "string",
+      "scenario": "string",
+      "control_mode": "string",
+      "seed": "integer",
+      "junction_id": "string",
+      "applied_sim_time": "number",
+      "density_level": "string",
+      "prev_plan": "string",
+      "new_plan": "string",
+      "reason": "string",
+      "max_event_ts_ms": "integer",
+      "spark_ts_ms": "integer",
+      "decision_ts_ms": "integer",
+      "applied_ts_ms": "integer",
+      "e2e_latency_ms": "integer"
+    }
+  }
+}

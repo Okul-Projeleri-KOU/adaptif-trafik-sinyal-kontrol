@@ -1,0 +1,11 @@
+topics:
+  raw_junction: traffic.raw.junction
+  metrics_windowed: traffic.metrics.windowed
+  control_commands: traffic.control.commands
+  control_decisions: traffic.control.decisions
+
+partitions: 3
+replication_factor: 1
+
+junctions: [K1, K2, K3]
+approaches: [main, side]

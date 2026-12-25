@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Alanya 25 Metrelik Yol (Sevket Tokus Cad.) koridoru sinyal planlari.
+  Her kavsakta (K1, K2, K3) 4 adaptif plan (PLAN_LOW, PLAN_MEDIUM, PLAN_HIGH_MAIN,
+  PLAN_HIGH_SIDE) ve sabit zamanli baz hatti koruyan PLAN_FIXED tanimlidir.
+  Tum planlar corridor.net.xml ile birebir ayni 4 faz sayisi, faz sirasi, state
+  dizgeleri ve 6 sn sari guvenlik surelerini korur.
+  SUMO en son tanimlanan tlLogic'i t=0'da varsayilan yaptigi icin her kavsakta
+  PLAN_FIXED en sona yerlestirilmistir.
+-->
+<additional>
+    <!-- K1: Sevket Tokus / Yunus Emre x Stad Cad. -->
+    <tlLogic id="K1" type="static" programID="PLAN_LOW" offset="0">
+        <phase duration="24" state="GGGggGGGggrrrr"/>
+        <phase duration="6"  state="yyyyyyyyyyrrrr"/>
+        <phase duration="18" state="rrrrrrrrrrGGGG"/>
+        <phase duration="6"  state="rrrrrrrrrryyyy"/>
+    </tlLogic>
+    <tlLogic id="K1" type="static" programID="PLAN_MEDIUM" offset="0">
+        <phase duration="36" state="GGGggGGGggrrrr"/>
+        <phase duration="6"  state="yyyyyyyyyyrrrr"/>
+        <phase duration="24" state="rrrrrrrrrrGGGG"/>
+        <phase duration="6"  state="rrrrrrrrrryyyy"/>
+    </tlLogic>
+    <tlLogic id="K1" type="static" programID="PLAN_HIGH_MAIN" offset="0">
+        <phase duration="60" state="GGGggGGGggrrrr"/>
+        <phase duration="6"  state="yyyyyyyyyyrrrr"/>
+        <phase duration="16" state="rrrrrrrrrrGGGG"/>
+        <phase duration="6"  state="rrrrrrrrrryyyy"/>
+    </tlLogic>
+    <tlLogic id="K1" type="static" programID="PLAN_HIGH_SIDE" offset="0">
+        <phase duration="20" state="GGGggGGGggrrrr"/>
+        <phase duration="6"  state="yyyyyyyyyyrrrr"/>
+        <phase duration="54" state="rrrrrrrrrrGGGG"/>
+        <phase duration="6"  state="rrrrrrrrrryyyy"/>
+    </tlLogic>
+    <tlLogic id="K1" type="static" programID="PLAN_FIXED" offset="0">
+        <phase duration="39" state="GGGggGGGggrrrr"/>
+        <phase duration="6"  state="yyyyyyyyyyrrrr"/>
+        <phase duration="39" state="rrrrrrrrrrGGGG"/>
+        <phase duration="6"  state="rrrrrrrrrryyyy"/>
+    </tlLogic>
+
+    <!-- K2: Sevket Tokus x Yayla Yolu Cad. -->
+    <tlLogic id="K2" type="static" programID="PLAN_LOW" offset="0">
+        <phase duration="24" state="rrrrGGggGG"/>
+        <phase duration="6"  state="rrrryyyyyy"/>
+        <phase duration="18" state="GGGGrrrrrr"/>
+        <phase duration="6"  state="yyyyrrrrrr"/>
+    </tlLogic>
+    <tlLogic id="K2" type="static" programID="PLAN_MEDIUM" offset="0">
+        <phase duration="36" state="rrrrGGggGG"/>
+        <phase duration="6"  state="rrrryyyyyy"/>
+        <phase duration="24" state="GGGGrrrrrr"/>
+        <phase duration="6"  state="yyyyrrrrrr"/>
+    </tlLogic>
+    <tlLogic id="K2" type="static" programID="PLAN_HIGH_MAIN" offset="0">
+        <phase duration="60" state="rrrrGGggGG"/>
+        <phase duration="6"  state="rrrryyyyyy"/>
+        <phase duration="16" state="GGGGrrrrrr"/>
+        <phase duration="6"  state="yyyyrrrrrr"/>
+    </tlLogic>
+    <tlLogic id="K2" type="static" programID="PLAN_HIGH_SIDE" offset="0">
+        <phase duration="20" state="rrrrGGggGG"/>
+        <phase duration="6"  state="rrrryyyyyy"/>
+        <phase duration="54" state="GGGGrrrrrr"/>
+        <phase duration="6"  state="yyyyrrrrrr"/>
+    </tlLogic>
+    <tlLogic id="K2" type="static" programID="PLAN_FIXED" offset="0">
+        <phase duration="39" state="rrrrGGggGG"/>
+        <phase duration="6"  state="rrrryyyyyy"/>
+        <phase duration="39" state="GGGGrrrrrr"/>
+        <phase duration="6"  state="yyyyrrrrrr"/>
+    </tlLogic>
+
+    <!-- K3: Sevket Tokus / Hasan Akcalioglu x Hacet Cad. -->
+    <tlLogic id="K3" type="static" programID="PLAN_LOW" offset="0">
+        <phase duration="24" state="GGGrrrGgg"/>
+        <phase duration="6"  state="yyyrrryyy"/>
+        <phase duration="18" state="rrrGGGrrr"/>
+        <phase duration="6"  state="rrryyyrrr"/>
+    </tlLogic>
+    <tlLogic id="K3" type="static" programID="PLAN_MEDIUM" offset="0">
+        <phase duration="36" state="GGGrrrGgg"/>
+        <phase duration="6"  state="yyyrrryyy"/>
+        <phase duration="24" state="rrrGGGrrr"/>
+        <phase duration="6"  state="rrryyyrrr"/>
+    </tlLogic>
+    <tlLogic id="K3" type="static" programID="PLAN_HIGH_MAIN" offset="0">
+        <phase duration="60" state="GGGrrrGgg"/>
+        <phase duration="6"  state="yyyrrryyy"/>
+        <phase duration="16" state="rrrGGGrrr"/>
+        <phase duration="6"  state="rrryyyrrr"/>
+    </tlLogic>
+    <tlLogic id="K3" type="static" programID="PLAN_HIGH_SIDE" offset="0">
+        <phase duration="20" state="GGGrrrGgg"/>
+        <phase duration="6"  state="yyyrrryyy"/>
+        <phase duration="54" state="rrrGGGrrr"/>
+        <phase duration="6"  state="rrryyyrrr"/>
+    </tlLogic>
+    <tlLogic id="K3" type="static" programID="PLAN_FIXED" offset="0">
+        <phase duration="39" state="GGGrrrGgg"/>
+        <phase duration="6"  state="yyyrrryyy"/>
+        <phase duration="39" state="rrrGGGrrr"/>
+        <phase duration="6"  state="rrryyyrrr"/>
+    </tlLogic>
+</additional>

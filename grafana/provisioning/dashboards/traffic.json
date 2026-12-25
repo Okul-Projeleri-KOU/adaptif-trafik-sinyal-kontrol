@@ -1,0 +1,677 @@
+{
+  "uid": "traffic-main",
+  "title": "Adaptif Trafik Sinyal Kontrol",
+  "tags": [
+    "trafik",
+    "clickhouse"
+  ],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "editable": true,
+  "refresh": "5s",
+  "time": {
+    "from": "now-30m",
+    "to": "now"
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "run_id",
+        "label": "Kosum (run_id)",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-clickhouse-datasource",
+          "uid": "clickhouse-traffic"
+        },
+        "query": {
+          "rawSql": "SELECT run_id FROM (SELECT run_id, max(spark_ts_ms) AS m FROM traffic.junction_metrics GROUP BY run_id UNION ALL SELECT run_id, max(applied_ts_ms) AS m FROM traffic.signal_changes GROUP BY run_id) GROUP BY run_id ORDER BY max(m) DESC",
+          "editorType": "sql",
+          "queryType": "table",
+          "format": 1,
+          "refId": "var",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-traffic"
+          }
+        },
+        "definition": "SELECT run_id FROM (SELECT run_id, max(spark_ts_ms) AS m FROM traffic.junction_metrics GROUP BY run_id UNION ALL SELECT run_id, max(applied_ts_ms) AS m FROM traffic.signal_changes GROUP BY run_id) GROUP BY run_id ORDER BY max(m) DESC",
+        "refresh": 2,
+        "sort": 0,
+        "includeAll": false,
+        "multi": false,
+        "hide": 0
+      },
+      {
+        "name": "junction",
+        "label": "Kavsak",
+        "type": "custom",
+        "query": "K1,K2,K3",
+        "current": {
+          "text": "K1",
+          "value": "K1"
+        },
+        "options": [
+          {
+            "text": "K1",
+            "value": "K1",
+            "selected": true
+          },
+          {
+            "text": "K2",
+            "value": "K2",
+            "selected": false
+          },
+          {
+            "text": "K3",
+            "value": "K3",
+            "selected": false
+          }
+        ],
+        "hide": 0,
+        "multi": false,
+        "includeAll": false
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "row",
+      "title": "1) Kavsak durumu",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 1
+      },
+      "collapsed": false,
+      "panels": []
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "K1 yogunluk seviyesi",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-traffic"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 1,
+        "w": 8,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-traffic"
+          },
+          "editorType": "sql",
+          "queryType": "table",
+          "format": 1,
+          "rawSql": "SELECT if(count() = 0, 'LOW', argMax(density_level, applied_sim_time)) AS seviye FROM traffic.signal_changes WHERE run_id = '${run_id}' AND junction_id = 'K1'",
+          "pluginVersion": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "LOW": {
+                  "color": "green",
+                  "index": 0,
+                  "text": "LOW"
+                },
+                "MEDIUM": {
+                  "color": "yellow",
+                  "index": 1,
+                  "text": "MEDIUM"
+                },
+                "HIGH": {
+                  "color": "red",
+                  "index": 2,
+                  "text": "HIGH"
+                }
+              }
+            }
+          ],
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "noValue": "LOW"
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/.*/",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "K2 yogunluk seviyesi",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-traffic"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 1,
+        "w": 8,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-traffic"
+          },
+          "editorType": "sql",
+          "queryType": "table",
+          "format": 1,
+          "rawSql": "SELECT if(count() = 0, 'LOW', argMax(density_level, applied_sim_time)) AS seviye FROM traffic.signal_changes WHERE run_id = '${run_id}' AND junction_id = 'K2'",
+          "pluginVersion": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "LOW": {
+                  "color": "green",
+                  "index": 0,
+                  "text": "LOW"
+                },
+                "MEDIUM": {
+                  "color": "yellow",
+                  "index": 1,
+                  "text": "MEDIUM"
+                },
+                "HIGH": {
+                  "color": "red",
+                  "index": 2,
+                  "text": "HIGH"
+                }
+              }
+            }
+          ],
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "noValue": "LOW"
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/.*/",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "K3 yogunluk seviyesi",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-traffic"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 1,
+        "w": 8,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-traffic"
+          },
+          "editorType": "sql",
+          "queryType": "table",
+          "format": 1,
+          "rawSql": "SELECT if(count() = 0, 'LOW', argMax(density_level, applied_sim_time)) AS seviye FROM traffic.signal_changes WHERE run_id = '${run_id}' AND junction_id = 'K3'",
+          "pluginVersion": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "LOW": {
+                  "color": "green",
+                  "index": 0,
+                  "text": "LOW"
+                },
+                "MEDIUM": {
+                  "color": "yellow",
+                  "index": 1,
+                  "text": "MEDIUM"
+                },
+                "HIGH": {
+                  "color": "red",
+                  "index": 2,
+                  "text": "HIGH"
+                }
+              }
+            }
+          ],
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "noValue": "LOW"
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/.*/",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 5,
+      "type": "row",
+      "title": "2) Aktif sinyal plani",
+      "gridPos": {
+        "x": 0,
+        "y": 5,
+        "w": 24,
+        "h": 1
+      },
+      "collapsed": false,
+      "panels": []
+    },
+    {
+      "id": 6,
+      "type": "table",
+      "title": "Kavsak basina aktif plan",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-traffic"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 6,
+        "w": 24,
+        "h": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-traffic"
+          },
+          "editorType": "sql",
+          "queryType": "table",
+          "format": 1,
+          "rawSql": "SELECT junction_id AS kavsak, argMax(new_plan, applied_sim_time) AS aktif_plan, argMax(density_level, applied_sim_time) AS seviye, max(applied_sim_time) AS son_degisim_sim_s FROM traffic.signal_changes WHERE run_id = '${run_id}' GROUP BY junction_id ORDER BY junction_id",
+          "pluginVersion": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 7,
+      "type": "row",
+      "title": "3) Trafik metrikleri (kavsak: $junction)",
+      "gridPos": {
+        "x": 0,
+        "y": 11,
+        "w": 24,
+        "h": 1
+      },
+      "collapsed": false,
+      "panels": []
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "Kuyruk: ana yol vs yan yol",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-traffic"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 12,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-traffic"
+          },
+          "editorType": "sql",
+          "queryType": "timeseries",
+          "format": 0,
+          "rawSql": "SELECT ts, main_queue_sum AS ana_yol, side_queue_sum AS yan_yol FROM traffic.junction_metrics WHERE run_id = '${run_id}' AND junction_id = '${junction}' AND $__timeFilter_ms(ts) ORDER BY ts",
+          "pluginVersion": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "Ortalama bekleme suresi (s)",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-traffic"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 12,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-traffic"
+          },
+          "editorType": "sql",
+          "queryType": "timeseries",
+          "format": 0,
+          "rawSql": "SELECT ts, avg_waiting_s AS bekleme_s FROM traffic.junction_metrics WHERE run_id = '${run_id}' AND junction_id = '${junction}' AND $__timeFilter_ms(ts) ORDER BY ts",
+          "pluginVersion": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "Ortalama hiz (m/s)",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-traffic"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 20,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-traffic"
+          },
+          "editorType": "sql",
+          "queryType": "timeseries",
+          "format": 0,
+          "rawSql": "SELECT ts, avg_speed_mps AS hiz_mps FROM traffic.junction_metrics WHERE run_id = '${run_id}' AND junction_id = '${junction}' AND $__timeFilter_ms(ts) ORDER BY ts",
+          "pluginVersion": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 11,
+      "type": "timeseries",
+      "title": "Ortalama doluluk (%)",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-traffic"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 20,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-traffic"
+          },
+          "editorType": "sql",
+          "queryType": "timeseries",
+          "format": 0,
+          "rawSql": "SELECT ts, avg_occupancy_pct AS doluluk_pct FROM traffic.junction_metrics WHERE run_id = '${run_id}' AND junction_id = '${junction}' AND $__timeFilter_ms(ts) ORDER BY ts",
+          "pluginVersion": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 12,
+      "type": "row",
+      "title": "4) Kontrol degisiklikleri",
+      "gridPos": {
+        "x": 0,
+        "y": 28,
+        "w": 24,
+        "h": 1
+      },
+      "collapsed": false,
+      "panels": []
+    },
+    {
+      "id": 13,
+      "type": "table",
+      "title": "Sinyal plani degisiklikleri (en yeni ustte)",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-traffic"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 29,
+        "w": 24,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-traffic"
+          },
+          "editorType": "sql",
+          "queryType": "table",
+          "format": 1,
+          "rawSql": "SELECT ts AS zaman, junction_id AS kavsak, applied_sim_time AS sim_s, prev_plan AS onceki_plan, new_plan AS yeni_plan, density_level AS seviye, reason AS neden FROM traffic.signal_changes WHERE run_id = '${run_id}' ORDER BY applied_sim_time DESC LIMIT 200",
+          "pluginVersion": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 14,
+      "type": "row",
+      "title": "5) Sistem performansi",
+      "gridPos": {
+        "x": 0,
+        "y": 38,
+        "w": 24,
+        "h": 1
+      },
+      "collapsed": false,
+      "panels": []
+    },
+    {
+      "id": 15,
+      "type": "timeseries",
+      "title": "Uctan uca gecikme (ms)",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-traffic"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 39,
+        "w": 8,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-traffic"
+          },
+          "editorType": "sql",
+          "queryType": "timeseries",
+          "format": 0,
+          "rawSql": "SELECT ts, junction_id, e2e_latency_ms FROM traffic.system_latency WHERE run_id = '${run_id}' AND $__timeFilter_ms(ts) ORDER BY ts",
+          "pluginVersion": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 16,
+      "type": "timeseries",
+      "title": "Gecikme kirilimi: Spark / Karar / TraCI (ms)",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-traffic"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 39,
+        "w": 8,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-traffic"
+          },
+          "editorType": "sql",
+          "queryType": "timeseries",
+          "format": 0,
+          "rawSql": "SELECT $__timeGroup(ts, 10s) AS t, avg(spark_ms) AS spark, avg(decision_ms) AS karar, avg(traci_ms) AS traci FROM traffic.system_latency WHERE run_id = '${run_id}' AND $__timeFilter_ms(ts) GROUP BY t ORDER BY t",
+          "pluginVersion": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            },
+            "fillOpacity": 40
+          }
+        },
+        "overrides": []
+      },
+      "options": {}
+    },
+    {
+      "id": 17,
+      "type": "timeseries",
+      "title": "Islenen kayit / sn",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-traffic"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 39,
+        "w": 8,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-traffic"
+          },
+          "editorType": "sql",
+          "queryType": "timeseries",
+          "format": 0,
+          "rawSql": "SELECT $__timeGroup(ts, 10s) AS t, sum(record_count) / 10 AS kayit_sn FROM traffic.junction_metrics WHERE run_id = '${run_id}' AND $__timeFilter_ms(ts) GROUP BY t ORDER BY t",
+          "pluginVersion": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {}
+    }
+  ]
+}
